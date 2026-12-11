@@ -7,7 +7,7 @@ export const brand = {
 };
 
 export const homeCopy = {
-  label: "Search memes, old jokes and the weird internet",
+  label: "Search the weird internet",
   tryHeading: "Try searching",
   suggestions: ["bing chilling", "smurf cat", "penguin", "badger badger", "crying cat", "flash"],
 };

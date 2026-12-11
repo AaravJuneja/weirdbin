@@ -8,7 +8,7 @@ interface LayoutProps {
   title?: string;
   description?: string;
   hideLabeled: boolean;
-  /** The home page shows the wordmark and Rummage in its hero instead of the header. */
+  /** The home page has its own hero and no site header. */
   home?: boolean;
   /** Pages with their own main search form leave it out of the header. */
   headerSearch?: boolean;
@@ -18,7 +18,7 @@ interface LayoutProps {
 }
 
 export function Layout(props: LayoutProps) {
-  const { hideLabeled, home = false, headerSearch = !home } = props;
+  const { hideLabeled, home = false, headerSearch = true } = props;
   const title = props.title ? `${props.title} | ${brand.name}` : `${brand.name}: ${brand.description}`;
 
   return (
@@ -43,22 +43,20 @@ export function Layout(props: LayoutProps) {
           <link rel="stylesheet" href="/styles/weirdbin.css" />
         </head>
         <body class={home ? "page-home" : undefined}>
-          <header class="site-header">
-            {home ? null : (
+          {!home ? (
+            <header class="site-header">
               <a class="wordmark" href={homeHref(hideLabeled)}>
                 {brand.name}
               </a>
-            )}
-            {headerSearch ? <SearchForm variant="compact" q={props.q} hideLabeled={hideLabeled} /> : null}
-            <nav class="site-nav">
-              {home ? null : (
+              {headerSearch ? <SearchForm variant="compact" q={props.q} hideLabeled={hideLabeled} /> : null}
+              <nav class="site-nav">
                 <a class="rummage-link" href={rummageHref(hideLabeled)}>
                   {rummageCopy.action}
                 </a>
-              )}
-              <a href={aboutHref(hideLabeled)}>{footerCopy.about}</a>
-            </nav>
-          </header>
+                <a href={aboutHref(hideLabeled)}>{footerCopy.about}</a>
+              </nav>
+            </header>
+          ) : null}
           <main>{props.children}</main>
           <footer class="site-footer">
             <p class="footer-links">

@@ -344,12 +344,24 @@ main {
 
 /* Home. The wordmark is type only; the pink Rummage tag is the one loud thing. */
 
+.page-home {
+  min-height: 100svh;
+}
+
+.page-home main {
+  align-content: center;
+}
+
+.page-home .site-footer {
+  padding-block: 0.75rem 1rem;
+}
+
 .hero {
-  padding-block: clamp(1.5rem, 8vh, 5rem) 1rem;
+  padding-block: 1rem;
 }
 
 .hero-wordmark {
-  margin-bottom: clamp(1.5rem, 5vh, 2.5rem);
+  margin-bottom: clamp(0.75rem, 3svh, 2.5rem);
   font-family: var(--font-hand);
   font-weight: 700;
   font-size: clamp(3.75rem, 1.5rem + 11vw, 8rem);
@@ -360,7 +372,7 @@ main {
 
 .hero-pitch {
   max-width: 40ch;
-  margin-top: 2.5rem;
+  margin-top: clamp(0.75rem, 3svh, 2.5rem);
   font-size: var(--size-s);
   color: var(--muted);
 }
@@ -409,7 +421,7 @@ main {
   position: relative;
   display: inline-grid;
   gap: 0.25rem;
-  margin-top: 3rem;
+  margin-top: clamp(1rem, 4svh, 3rem);
   margin-left: 0.5rem;
   padding: 1.125rem 2rem 1.125rem 3.5rem;
   border: 2px solid var(--tag-ink);
@@ -1073,6 +1085,82 @@ body:has(.cards) {
   .label-explanations > div {
     grid-template-columns: 1fr;
     gap: 0.25rem;
+  }
+}
+
+@media (max-width: 36rem), (max-height: 28rem) {
+  .search-form-hero .search-label {
+    font-size: var(--size-m);
+  }
+
+  .search-form-hero .search-input,
+  .search-form-hero .button {
+    height: 3.25rem;
+    font-size: var(--size-m);
+  }
+
+  .try {
+    margin-top: 1rem;
+  }
+
+  .try ul {
+    gap: 0.375rem;
+  }
+
+  .try-query {
+    padding: 0.125rem 0.5rem;
+  }
+
+  .rummage-tag {
+    padding-block: 0.625rem;
+  }
+}
+
+@media (max-height: 40rem) {
+  .hero-wordmark {
+    margin-bottom: 0.75rem;
+  }
+
+  .hero-pitch {
+    margin-top: 0.75rem;
+  }
+
+  .rummage-tag {
+    margin-top: 1rem;
+  }
+
+  .rummage-word {
+    font-size: var(--size-xl);
+  }
+}
+
+@media (min-width: 36rem) and (max-height: 28rem) {
+  .hero {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.75rem 1rem;
+    padding-block: 0.5rem;
+  }
+
+  .hero-wordmark {
+    grid-column: 1 / -1;
+    font-size: 3.75rem;
+  }
+
+  .hero-wordmark,
+  .hero-pitch,
+  .rummage-tag,
+  .try {
+    margin-block: 0;
+  }
+
+  .rummage-tag {
+    justify-self: start;
+  }
+
+  .hero-pitch {
+    align-self: center;
   }
 }
 
