@@ -15,8 +15,9 @@
   "env": {
     "production": {
       "name": "weirdbin",
-      "workers_dev": true,
+      "workers_dev": false,
       "preview_urls": false,
+      "routes": [{ "pattern": "weirdbin.squeakyfiddlepro.me", "custom_domain": true }],
       "d1_databases": [
         {
           "binding": "DB",
