@@ -107,6 +107,16 @@ describe("search and publication", () => {
     const bad = await exports.default.fetch("https://weirdbin.test/api/search?q=penguin&page=NaN");
     expect(bad.status).toBe(400);
   });
+
+  it("finds imported variants after individual listings without drawing them in Rummage", async () => {
+    await addItem("individual", "Bird notebook", { body: "The penguin is back" });
+    await addItem("variant", "Penguin");
+    await env.DB.prepare("UPDATE items SET collection = 'meme-generator' WHERE id = 'variant'").run();
+
+    expect((await search("penguin")).results.map(({ id }) => id)).toEqual(["individual", "variant"]);
+    expect((await page("/i/variant")).status).toBe(200);
+    expect((await page("/rummage")).headers.get("location")).toBe("/i/individual");
+  });
 });
 
 describe("outbound navigation", () => {

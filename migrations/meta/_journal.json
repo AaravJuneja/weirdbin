@@ -29,6 +29,13 @@
       "when": 1796954910362,
       "tag": "0003_source_evidence_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796956116196,
+      "tag": "0004_bulk_collections",
+      "breakpoints": true
     }
   ]
 }

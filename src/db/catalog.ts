@@ -24,6 +24,9 @@ export const PREVIEW_IMAGE_ORIGINS = [
   "https://www.conservethesound.de",
   "https://www.lileks.com",
   "https://wiki.ytmnd.com",
+  "https://media.giphy.com",
+  "https://cdn.meme.am",
+  "https://infinity.unstable.life",
 ];
 
 interface Visibility {
@@ -108,6 +111,7 @@ function matchExpression(query: string): string {
 
 interface RankedItem extends ItemRow {
   score: number;
+  isCollection: number;
 }
 
 function diversify(rows: RankedItem[]): RankedItem[] {
@@ -118,7 +122,7 @@ function diversify(rows: RankedItem[]): RankedItem[] {
     if (current.domain !== previous.domain && current.sourceKind !== previous.sourceKind) continue;
 
     const alternate = ranked.findIndex((row, position) =>
-      position > index && row.score <= current.score * 0.85 &&
+      position > index && row.isCollection === current.isCollection && row.score <= current.score * 0.85 &&
       row.domain !== previous.domain && row.sourceKind !== previous.sourceKind);
     if (alternate !== -1) {
       const [item] = ranked.splice(alternate, 1);
@@ -146,10 +150,11 @@ export async function searchCatalog(
   const index = sql`item_search`;
   const matchRow = sql`item_search.rowid = ${items.rowId}`;
   const score = sql<number>`bm25(item_search, 8, 5, 3, 1)`;
+  const isCollection = sql<number>`${items.collection} IS NOT NULL`;
   const [totals, hits] = await db.batch([
     db.select({ total: count() }).from(items).innerJoin(index, matchRow).where(filters),
-    db.select({ ...resultColumns, score }).from(items).innerJoin(index, matchRow).where(filters)
-      .orderBy(asc(score), asc(items.rowId)).limit(PAGE_SIZE).offset((options.page - 1) * PAGE_SIZE),
+    db.select({ ...resultColumns, score, isCollection }).from(items).innerJoin(index, matchRow).where(filters)
+      .orderBy(asc(isCollection), asc(score), asc(items.rowId)).limit(PAGE_SIZE).offset((options.page - 1) * PAGE_SIZE),
   ]);
 
   return {
@@ -165,7 +170,7 @@ export async function getItem(binding: D1Database, id: string, visibility: Visib
 }
 
 export async function rummage(binding: D1Database, visibility: Visibility, exclude: string): Promise<string | null> {
-  const eligible = sql`${visible(visibility)} AND ${items.id} <> ${exclude}`;
+  const eligible = sql`${visible(visibility)} AND ${items.collection} IS NULL AND ${items.id} <> ${exclude}`;
   const row = await drizzle(binding).get<{ id: string }>(sql`WITH chosen_domain AS MATERIALIZED (
       SELECT ${items.domain} FROM ${items} WHERE ${eligible}
       GROUP BY ${items.domain} ORDER BY random() LIMIT 1

@@ -21,8 +21,10 @@ export const items = sqliteTable("items", {
   reviewedAt: text("reviewed_at"),
   archiveUrl: text("archive_url"),
   linkStatus: text("link_status", { enum: ["live", "archived-only"] }).notNull().default("live"),
+  collection: text(),
 }, (table) => [
-  index("items_published_domain").on(table.domain).where(sql`${table.status} = 'published'`),
+  index("items_rummage_domain").on(table.domain)
+    .where(sql`${table.status} = 'published' AND ${table.collection} IS NULL`),
   check("item_title", sql`length(trim(${table.title})) > 0`),
   check("item_year", sql`${table.year} BETWEEN 1900 AND 9999`),
   check("item_source_kind", sql`${table.sourceKind} IN (
