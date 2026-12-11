@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "weirdbin",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-11",
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "weirdbin",
+      // Local development only. Configure the remote database separately before deployment.
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

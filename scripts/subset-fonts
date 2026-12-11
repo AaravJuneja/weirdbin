@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Rebuilds the self-hosted fonts in public/fonts from google/fonts at a pinned commit.
+# Requires uv. Run from anywhere: scripts/subset-fonts
+set -euo pipefail
+
+FONTS_COMMIT="0971bed9ebd93c249db44ee5a31ec097da47fe24"
+BASE="https://raw.githubusercontent.com/google/fonts/${FONTS_COMMIT}/ofl"
+OUT="$(cd "$(dirname "$0")/.." && pwd)/public/fonts"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# Latin, Latin-1, Latin Extended-A, general punctuation, euro, trademark.
+UNICODES="U+0000-00FF,U+0100-017F,U+2000-206F,U+20AC,U+2122"
+FONTTOOLS=(uvx --from "fonttools[woff]==4.*" fonttools)
+
+mkdir -p "$OUT"
+
+curl -fsSL "$BASE/shantellsans/ShantellSans%5BBNCE,INFM,SPAC,wght%5D.ttf" -o "$WORK/shantell.ttf"
+curl -fsSL "$BASE/shantellsans/OFL.txt" -o "$OUT/ShantellSans-OFL.txt"
+curl -fsSL "$BASE/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext%5Bwght%5D.ttf" -o "$WORK/atkinson.ttf"
+curl -fsSL "$BASE/atkinsonhyperlegiblenext/OFL.txt" -o "$OUT/AtkinsonHyperlegibleNext-OFL.txt"
+
+# Shantell Sans: keep weight 400 to 700 and the bounce axis, pin full informality and
+# default spacing, and keep only the layout features we use. This cuts the file to under half.
+"${FONTTOOLS[@]}" varLib.instancer "$WORK/shantell.ttf" wght=400:700 SPAC=0 INFM=100 -o "$WORK/shantell-inst.ttf"
+
+"${FONTTOOLS[@]}" subset "$WORK/shantell-inst.ttf" \
+  --unicodes="$UNICODES" --layout-features='kern,liga,calt,ccmp,locl,case' --flavor=woff2 \
+  --output-file="$OUT/shantell-sans-latin.woff2"
+
+"${FONTTOOLS[@]}" subset "$WORK/atkinson.ttf" \
+  --unicodes="$UNICODES" --layout-features='*' --flavor=woff2 \
+  --output-file="$OUT/atkinson-hyperlegible-next-latin.woff2"
+
+ls -l "$OUT"

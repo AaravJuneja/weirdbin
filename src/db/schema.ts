@@ -1,0 +1,38 @@
+import { sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { Evidence, Label, SourceKind } from "../types";
+
+export const items = sqliteTable("items", {
+  rowId: integer("row_id").primaryKey(),
+  id: text().notNull().unique(),
+  url: text().notNull().unique(),
+  domain: text().notNull(),
+  title: text().notNull(),
+  curatorNote: text("curator_note"),
+  tags: text().notNull().default(""),
+  body: text().notNull().default(""),
+  foundBy: text("found_by"),
+  year: integer(),
+  sourceKind: text("source_kind").$type<SourceKind>().notNull(),
+  labels: text({ mode: "json" }).$type<Label[]>().notNull().default([]),
+  evidence: text({ mode: "json" }).$type<Evidence[]>().notNull().default([]),
+  status: text({ enum: ["pending", "published", "rejected"] }).notNull().default("pending"),
+  reviewedAt: text("reviewed_at"),
+  archiveUrl: text("archive_url"),
+  linkStatus: text("link_status", { enum: ["live", "archived-only"] }).notNull().default("live"),
+}, (table) => [
+  index("items_published_domain").on(table.domain).where(sql`${table.status} = 'published'`),
+  check("item_title", sql`length(trim(${table.title})) > 0`),
+  check("item_year", sql`${table.year} BETWEEN 1900 AND 9999`),
+  check("item_source_kind", sql`${table.sourceKind} IN (
+    'personal-site', 'forum', 'wiki', 'blog', 'flash', 'gallery', 'project', 'video', 'other'
+  )`),
+  check("item_labels", sql`json_valid(${table.labels}) AND json_type(${table.labels}) = 'array'`),
+  check("item_evidence", sql`json_valid(${table.evidence}) AND json_type(${table.evidence}) = 'array'`),
+  check("item_status", sql`${table.status} IN ('pending', 'published', 'rejected')`),
+  check("item_link_status", sql`${table.linkStatus} IN ('live', 'archived-only')`),
+  check("item_archive_required", sql`${table.linkStatus} = 'live' OR ${table.archiveUrl} IS NOT NULL`),
+  check("item_review_required", sql`${table.status} <> 'published' OR (
+    datetime(${table.reviewedAt}) IS NOT NULL AND json_array_length(${table.evidence}) > 0
+  )`),
+]);
