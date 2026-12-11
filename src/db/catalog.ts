@@ -16,6 +16,14 @@ export const PREVIEW_IMAGE_ORIGINS = [
   "https://eieio.games",
   "https://globalvoices.org",
   "https://pyxis.nymag.com",
+  "https://archive.org",
+  "https://16colo.rs",
+  "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com",
+  "https://news.kbs.co.kr",
+  "https://www.airsicknessbags.com",
+  "https://www.conservethesound.de",
+  "https://www.lileks.com",
+  "https://wiki.ytmnd.com",
 ];
 
 interface Visibility {
@@ -84,7 +92,7 @@ function toResult(row: ItemRow): Result {
     sourceKind: row.sourceKind,
     labels: row.labels,
     evidence,
-    reviewedAt: row.reviewedAt!,
+    reviewedAt: row.reviewedAt,
     archiveUrl: row.archiveUrl ? publicUrl(row.archiveUrl) : null,
     linkStatus: row.linkStatus,
   };

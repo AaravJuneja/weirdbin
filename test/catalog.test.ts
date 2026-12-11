@@ -85,9 +85,11 @@ describe("search and publication", () => {
   it("does not publish without evidence and removes rejected items from search and direct links", async () => {
     await addItem("review", "Penguin find", { pending: true });
     await expect(env.DB.prepare("UPDATE items SET status = 'published' WHERE id = 'review'").run()).rejects.toThrow();
-    await env.DB.prepare(`UPDATE items SET status = 'published', reviewed_at = '2026-12-11',
+    await env.DB.prepare(`UPDATE items SET status = 'published',
       evidence = '[{"kind":"known-author","detail":"Test fixture evidence"}]' WHERE id = 'review'`).run();
-    expect((await search("penguin")).total).toBe(1);
+    const published = await search("penguin");
+    expect(published.total).toBe(1);
+    expect(published.results[0].reviewedAt).toBeNull();
 
     await env.DB.prepare("UPDATE items SET status = 'rejected' WHERE id = 'review'").run();
     expect((await search("penguin")).total).toBe(0);

@@ -2,7 +2,7 @@
 
 Weirdbin is a search and discovery engine for the weird, human-made internet: fan shrines, niche archives, browser toys, serious work on ridiculous subjects, and whatever happened to be funny in 2004.
 
-The public index is for human-made finds. Each listing needs human review and source evidence before it appears.
+The public index is for human-made finds. Listings need source evidence before publication.
 
 ## Run locally
 

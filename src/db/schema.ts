@@ -33,7 +33,5 @@ export const items = sqliteTable("items", {
   check("item_status", sql`${table.status} IN ('pending', 'published', 'rejected')`),
   check("item_link_status", sql`${table.linkStatus} IN ('live', 'archived-only')`),
   check("item_archive_required", sql`${table.linkStatus} = 'live' OR ${table.archiveUrl} IS NOT NULL`),
-  check("item_review_required", sql`${table.status} <> 'published' OR (
-    datetime(${table.reviewedAt}) IS NOT NULL AND json_array_length(${table.evidence}) > 0
-  )`),
+  check("item_evidence_required", sql`${table.status} <> 'published' OR json_array_length(${table.evidence}) > 0`),
 ]);

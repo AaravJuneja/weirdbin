@@ -1,0 +1,220 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "c0926c53-8178-4f3d-8ab3-97785cbd03cb",
+  "prevId": "b2a837ce-aefe-4180-9a71-72806a22f3cc",
+  "tables": {
+    "items": {
+      "name": "items",
+      "columns": {
+        "row_id": {
+          "name": "row_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "domain": {
+          "name": "domain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "curator_note": {
+          "name": "curator_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "preview_image_url": {
+          "name": "preview_image_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tags": {
+          "name": "tags",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "found_by": {
+          "name": "found_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source_kind": {
+          "name": "source_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "labels": {
+          "name": "labels",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "evidence": {
+          "name": "evidence",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "archive_url": {
+          "name": "archive_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link_status": {
+          "name": "link_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'live'"
+        }
+      },
+      "indexes": {
+        "items_id_unique": {
+          "name": "items_id_unique",
+          "columns": [
+            "id"
+          ],
+          "isUnique": true
+        },
+        "items_url_unique": {
+          "name": "items_url_unique",
+          "columns": [
+            "url"
+          ],
+          "isUnique": true
+        },
+        "items_published_domain": {
+          "name": "items_published_domain",
+          "columns": [
+            "domain"
+          ],
+          "isUnique": false,
+          "where": "\"items\".\"status\" = 'published'"
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "item_title": {
+          "name": "item_title",
+          "value": "length(trim(\"items\".\"title\")) > 0"
+        },
+        "item_year": {
+          "name": "item_year",
+          "value": "\"items\".\"year\" BETWEEN 1900 AND 9999"
+        },
+        "item_source_kind": {
+          "name": "item_source_kind",
+          "value": "\"items\".\"source_kind\" IN (\n    'personal-site', 'forum', 'wiki', 'blog', 'flash', 'gallery', 'project', 'video', 'other'\n  )"
+        },
+        "item_labels": {
+          "name": "item_labels",
+          "value": "json_valid(\"items\".\"labels\") AND json_type(\"items\".\"labels\") = 'array'"
+        },
+        "item_evidence": {
+          "name": "item_evidence",
+          "value": "json_valid(\"items\".\"evidence\") AND json_type(\"items\".\"evidence\") = 'array'"
+        },
+        "item_status": {
+          "name": "item_status",
+          "value": "\"items\".\"status\" IN ('pending', 'published', 'rejected')"
+        },
+        "item_link_status": {
+          "name": "item_link_status",
+          "value": "\"items\".\"link_status\" IN ('live', 'archived-only')"
+        },
+        "item_archive_required": {
+          "name": "item_archive_required",
+          "value": "\"items\".\"link_status\" = 'live' OR \"items\".\"archive_url\" IS NOT NULL"
+        },
+        "item_evidence_required": {
+          "name": "item_evidence_required",
+          "value": "\"items\".\"status\" <> 'published' OR json_array_length(\"items\".\"evidence\") > 0"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

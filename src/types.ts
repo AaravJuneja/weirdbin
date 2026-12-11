@@ -29,7 +29,7 @@ export interface Result {
   sourceKind: SourceKind;
   labels: Label[];
   evidence: Evidence[];
-  reviewedAt: string;
+  reviewedAt: string | null;
   archiveUrl: string | null;
   linkStatus: "live" | "archived-only";
 }
