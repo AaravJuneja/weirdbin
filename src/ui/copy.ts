@@ -1,9 +1,15 @@
-import type { Evidence, Label, SourceKind } from "../types";
+import type { Label, SourceKind } from "../types";
 
 export const brand = {
   name: "weirdbin",
-  description: "Search the weird, human-made internet.",
-  pitch: "Old forums, personal sites, fan pages and earnest projects nobody asked for.",
+  description: "Search the weird internet.",
+  pitch: "Viral clips, browser toys, reaction images and sites that probably shouldn't exist.",
+};
+
+export const homeCopy = {
+  label: "Search memes, old jokes and the weird internet",
+  tryHeading: "Try searching",
+  suggestions: ["bing chilling", "smurf cat", "penguin", "badger badger", "crying cat", "flash"],
 };
 
 export const searchCopy = {
@@ -34,16 +40,13 @@ export const rummageCopy = {
 };
 
 export const findCopy = {
-  why: "Why we think a person made this",
-  checkedUndated: "Checked by a person.",
+  sources: "Sources",
   foundBy: (who: string) => `Found by ${who}`,
   link: "Link to this find",
   open: "Open the site",
   openArchive: "Open the archived copy",
   archivedOnly: "The original is gone. This opens an archived copy.",
   archiveLink: "Archived copy",
-  archiveText: (url: string) => `Archived copy at ${url}`,
-  confirmFirst: "Labeled. You'll be asked to confirm before it opens.",
   yearUnknown: "Year unknown",
 };
 
@@ -59,13 +62,6 @@ export const sourceKindNames: Record<SourceKind, string> = {
   other: "Other",
 };
 
-export const evidenceKindNames: Record<Evidence["kind"], string> = {
-  "archive-predates": "Early archived copy",
-  "known-author": "Known author",
-  "community-history": "Community history",
-  other: "Other evidence",
-};
-
 export const labelNames: Record<Label, string> = {
   adult: "Adult",
   shock: "Shock",
@@ -79,17 +75,7 @@ export const labelMeanings: Record<Label, string> = {
     "Flashing or strobing visuals. These can trigger seizures in people with photosensitive epilepsy.",
 };
 
-export const confirmCopy = {
-  title: "Before you open this",
-  intro: "A person who reviewed this page gave it these labels.",
-  open: "Open the site",
-  openArchive: "Open the archived copy",
-  back: "Back to the find",
-  instead: "Rummage something else",
-};
-
 export const footerCopy = {
-  ai: "Every result is made by a person and checked by a person. The site itself was built with AI help.",
   about: "About",
   source: "Source code",
 };

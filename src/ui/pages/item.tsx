@@ -6,13 +6,17 @@ import { Layout } from "../layout";
 import { goHref, rummageHref } from "../urls";
 
 export function ItemPage({ result, hideLabeled }: { result: Result; hideLabeled: boolean }) {
-  const labeled = result.labels.length > 0;
   return (
     <Layout title={result.title} description={result.curatorNote ?? undefined} hideLabeled={hideLabeled}>
       <article class="find find-page">
         <PriceTag result={result} size="large" />
         <div class="find-body">
           <h1 class="find-title">{result.title}</h1>
+          {result.previewImageUrl ? (
+            <img class="find-preview" src={result.previewImageUrl} alt="" decoding="async" />
+          ) : result.previewText ? (
+            <blockquote class="find-excerpt">{result.previewText}</blockquote>
+          ) : null}
           <FindWhere result={result} />
           {result.curatorNote ? <p class="note">{result.curatorNote}</p> : null}
           <FindFacts result={result} hideLabeled={hideLabeled} withLink={false} />
@@ -24,9 +28,8 @@ export function ItemPage({ result, hideLabeled }: { result: Result; hideLabeled:
               {rummageCopy.again}
             </a>
           </div>
-          {labeled ? <p class="aside">{findCopy.confirmFirst}</p> : null}
           <section class="why-section">
-            <h2>{findCopy.why}</h2>
+            <h2>{findCopy.sources}</h2>
             <EvidenceList result={result} />
           </section>
         </div>

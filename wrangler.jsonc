@@ -8,8 +8,22 @@
     {
       "binding": "DB",
       "database_name": "weirdbin",
-      // Local development only. Configure the remote database separately before deployment.
+      // Keep default development data separate from production.
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
-  ]
+  ],
+  "env": {
+    "production": {
+      "name": "weirdbin",
+      "workers_dev": true,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "weirdbin",
+          "database_id": "168e149b-afdc-4f39-9d42-543f9a7f30f6"
+        }
+      ]
+    }
+  }
 }

@@ -5,6 +5,23 @@ import { items } from "./schema";
 
 export const PAGE_SIZE = 20;
 export const MAX_QUERY_LENGTH = 160;
+export const PREVIEW_IMAGE_ORIGINS = [
+  "https://i.ytimg.com",
+  "https://cdnb.artstation.com",
+  "https://www.acritica.com",
+  "https://i.kym-cdn.com",
+  "https://theuselessweb.com",
+  "https://flashmuseum.net",
+  "https://visdeurbel.nl",
+  "https://eieio.games",
+  "https://globalvoices.org",
+  "https://pyxis.nymag.com",
+];
+
+interface Visibility {
+  hideLabeled: boolean;
+  hideFlashing: boolean;
+}
 
 const resultColumns = {
   id: items.id,
@@ -12,6 +29,8 @@ const resultColumns = {
   domain: items.domain,
   title: items.title,
   curatorNote: items.curatorNote,
+  previewImageUrl: items.previewImageUrl,
+  body: items.body,
   foundBy: items.foundBy,
   year: items.year,
   sourceKind: items.sourceKind,
@@ -24,8 +43,12 @@ const resultColumns = {
 
 type ItemRow = Pick<typeof items.$inferSelect, keyof typeof resultColumns>;
 
-function visible(hideLabeled: boolean) {
-  return sql`${items.status} = 'published' AND (${Number(hideLabeled)} = 0 OR json_array_length(${items.labels}) = 0)`;
+function visible({ hideLabeled, hideFlashing }: Visibility) {
+  return sql`${items.status} = 'published'
+    AND (${Number(hideLabeled)} = 0 OR json_array_length(${items.labels}) = 0)
+    AND (${Number(hideFlashing)} = 0 OR NOT EXISTS (
+      SELECT 1 FROM json_each(${items.labels}) WHERE value = 'flashing'
+    ))`;
 }
 
 function publicUrl(value: string): string | null {
@@ -41,6 +64,8 @@ function publicUrl(value: string): string | null {
 }
 
 function toResult(row: ItemRow): Result {
+  const preview = row.previewImageUrl && !row.labels.includes("adult") && !row.labels.includes("shock")
+    ? publicUrl(row.previewImageUrl) : null;
   const evidence = row.evidence.map(({ kind, detail, url }) => ({
     kind,
     detail,
@@ -52,6 +77,8 @@ function toResult(row: ItemRow): Result {
     url: publicUrl(row.url) ?? "",
     title: row.title,
     curatorNote: row.curatorNote,
+    previewImageUrl: preview && PREVIEW_IMAGE_ORIGINS.includes(new URL(preview).origin) ? preview : null,
+    previewText: row.body.trim().slice(0, 140) || null,
     foundBy: row.foundBy,
     year: row.year,
     sourceKind: row.sourceKind,
@@ -96,7 +123,7 @@ function diversify(rows: RankedItem[]): RankedItem[] {
 export async function searchCatalog(
   binding: D1Database,
   query: string,
-  options: { from?: number; to?: number; hideLabeled: boolean; page: number },
+  options: Visibility & { from?: number; to?: number; page: number },
 ): Promise<{ results: Result[]; total: number }> {
   const match = matchExpression(query);
   if (!match) return { results: [], total: 0 };
@@ -104,7 +131,7 @@ export async function searchCatalog(
   const db = drizzle(binding);
   const filters = and(
     sql`item_search MATCH ${match}`,
-    visible(options.hideLabeled),
+    visible(options),
     options.from === undefined ? undefined : gte(items.year, options.from),
     options.to === undefined ? undefined : lte(items.year, options.to),
   );
@@ -123,14 +150,14 @@ export async function searchCatalog(
   };
 }
 
-export async function getItem(binding: D1Database, id: string, hideLabeled: boolean): Promise<Result | null> {
+export async function getItem(binding: D1Database, id: string, visibility: Visibility): Promise<Result | null> {
   const row = await drizzle(binding).select(resultColumns).from(items)
-    .where(and(visible(hideLabeled), eq(items.id, id))).get();
+    .where(and(visible(visibility), eq(items.id, id))).get();
   return row ? toResult(row) : null;
 }
 
-export async function rummage(binding: D1Database, hideLabeled: boolean, exclude: string): Promise<string | null> {
-  const eligible = sql`${visible(hideLabeled)} AND ${items.id} <> ${exclude}`;
+export async function rummage(binding: D1Database, visibility: Visibility, exclude: string): Promise<string | null> {
+  const eligible = sql`${visible(visibility)} AND ${items.id} <> ${exclude}`;
   const row = await drizzle(binding).get<{ id: string }>(sql`WITH chosen_domain AS MATERIALIZED (
       SELECT ${items.domain} FROM ${items} WHERE ${eligible}
       GROUP BY ${items.domain} ORDER BY random() LIMIT 1

@@ -9,6 +9,7 @@ export const items = sqliteTable("items", {
   domain: text().notNull(),
   title: text().notNull(),
   curatorNote: text("curator_note"),
+  previewImageUrl: text("preview_image_url"),
   tags: text().notNull().default(""),
   body: text().notNull().default(""),
   foundBy: text("found_by"),

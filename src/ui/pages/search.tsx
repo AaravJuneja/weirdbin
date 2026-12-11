@@ -47,7 +47,7 @@ export function SearchPage(view: SearchView) {
             {formatCount(view.total)} {view.total === 1 ? "find" : "finds"} for “{query}”{yearPhrase(from, to)}
           </h1>
           {view.results.length > 0 ? (
-            <ol class="finds">
+            <ol class="cards">
               {view.results.map((result) => (
                 <li>
                   <Tag result={result} hideLabeled={hideLabeled} />

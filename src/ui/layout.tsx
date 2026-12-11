@@ -61,7 +61,6 @@ export function Layout(props: LayoutProps) {
           </header>
           <main>{props.children}</main>
           <footer class="site-footer">
-            <p>{footerCopy.ai}</p>
             <p class="footer-links">
               <a href={aboutHref(hideLabeled)}>{footerCopy.about}</a>
               <a href={sourceCodeHref}>{footerCopy.source}</a>

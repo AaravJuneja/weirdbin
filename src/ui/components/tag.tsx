@@ -40,20 +40,68 @@ export function FindWhere({ result }: { result: Result }) {
   );
 }
 
-/** One find in a list of results. */
-export function Tag({ result, hideLabeled }: { result: Result; hideLabeled: boolean }) {
+const PANEL_TONES: Record<ReturnType<typeof tiltClass>, string> = {
+  "tilt-1": "card-panel-tag",
+  "tilt-2": "card-panel-mark",
+  "tilt-3": "card-panel-field",
+  "tilt-4": "card-panel-tag",
+  "tilt-5": "card-panel-mark",
+};
+
+/** The art at the front of a card: a real preview still, or the find's own words when there is none. */
+function CardArt({ result, image, panelText }: { result: Result; image: string | null; panelText: string | null }) {
   return (
-    <article class="find">
-      <PriceTag result={result} />
-      <div class="find-body">
-        <h2 class="find-title">
-          <a href={goHref(result.id, hideLabeled)}>{result.title}</a>
-        </h2>
-        <FindWhere result={result} />
-        {result.curatorNote ? <p class="note">{result.curatorNote}</p> : null}
-        <FindFacts result={result} hideLabeled={hideLabeled} withLink />
+    <div class="card-art">
+      {image ? (
+        <div class="card-frame">
+          <img src={image} alt="" loading="lazy" decoding="async" />
+        </div>
+      ) : (
+        <div class={`card-frame card-panel ${PANEL_TONES[tiltClass(result.id)]}`}>
+          {panelText ? (
+            <p class="card-panel-text">{panelText}</p>
+          ) : (
+            <p class="card-panel-text card-panel-title">
+              {result.title}
+            </p>
+          )}
+        </div>
+      )}
+      <Labels labels={result.labels} />
+    </div>
+  );
+}
+
+/** One find in a grid of results. */
+export function Tag({ result, hideLabeled }: { result: Result; hideLabeled: boolean }) {
+  const href = goHref(result.id, hideLabeled);
+  const image = result.previewImageUrl;
+  const panelText = image ? null : (result.previewText ?? result.curatorNote);
+  const note = result.curatorNote && result.curatorNote !== panelText ? result.curatorNote : null;
+
+  return (
+    <article class="card">
+      <CardArt result={result} image={image} panelText={panelText} />
+      <h2 class="card-title">
+        <a href={href}>{result.title}</a>
+      </h2>
+      <p class="card-host">
+        <span class="host">{displayHost(result.url)}</span>
+      </p>
+      {note ? <p class="card-note">{note}</p> : null}
+      {result.linkStatus === "archived-only" ? <p class="card-aside">{findCopy.archivedOnly}</p> : null}
+      <p class="card-meta">
+        <span class="card-kind">
+          <SourceIcon kind={result.sourceKind} />
+          {sourceKindNames[result.sourceKind]}
+        </span>
+        {result.year === null ? null : <span>{result.year}</span>}
+        {result.foundBy ? <span>{findCopy.foundBy(result.foundBy)}</span> : null}
+      </p>
+      <div class="card-links">
+        <a href={itemHref(result.id, hideLabeled)}>{findCopy.link}</a>
         <details class="why">
-          <summary>{findCopy.why}</summary>
+          <summary>{findCopy.sources}</summary>
           <EvidenceList result={result} />
         </details>
       </div>

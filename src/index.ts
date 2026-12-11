@@ -1,21 +1,40 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { getItem, MAX_QUERY_LENGTH, PAGE_SIZE, rummage, searchCatalog } from "./db/catalog";
+import { getCookie, setCookie } from "hono/cookie";
+import { getItem, MAX_QUERY_LENGTH, PAGE_SIZE, PREVIEW_IMAGE_ORIGINS, rummage, searchCatalog } from "./db/catalog";
 import type { SearchView } from "./types";
 import { AboutPage } from "./ui/pages/about";
-import { ConfirmPage } from "./ui/pages/confirm";
 import { ErrorPage } from "./ui/pages/error";
+import { FlashingPage } from "./ui/pages/flashing";
 import { HomePage } from "./ui/pages/home";
 import { ItemPage } from "./ui/pages/item";
 import { SearchPage } from "./ui/pages/search";
+import { aboutHref, flashingHref } from "./ui/urls";
 
 type AppEnv = { Bindings: { DB: D1Database } };
 type AppContext = Context<AppEnv>;
 
 const app = new Hono<AppEnv>();
+const flashingCookie = "weirdbin_flashing";
 
 function hideLabeled(c: AppContext): boolean {
   return c.req.query("hide") === "labeled";
+}
+
+function flashingChoice(c: AppContext): "on" | "off" | undefined {
+  const value = getCookie(c, flashingCookie);
+  return value === "on" || value === "off" ? value : undefined;
+}
+
+function visibility(c: AppContext) {
+  return { hideLabeled: hideLabeled(c), hideFlashing: flashingChoice(c) !== "on" };
+}
+
+function returnPath(value: unknown, origin: string): string {
+  if (typeof value !== "string" || !value.startsWith("/") || !URL.canParse(value, origin)) return "/";
+  const { origin: targetOrigin, pathname, search } = new URL(value, origin);
+  if (targetOrigin !== origin || pathname.startsWith("//") || pathname === flashingHref) return "/";
+  return pathname + search;
 }
 
 function searchOptions(c: AppContext): Pick<SearchView, "query" | "from" | "to" | "page" | "hideLabeled"> | null {
@@ -39,10 +58,36 @@ function searchOptions(c: AppContext): Pick<SearchView, "query" | "from" | "to" 
 }
 
 app.use("*", async (c, next) => {
-  c.header("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${PREVIEW_IMAGE_ORIGINS.join(" ")}; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
   c.header("Referrer-Policy", "no-referrer");
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Cache-Control", "no-store");
+  await next();
+});
+
+app.get(flashingHref, (c) => {
+  const hide = hideLabeled(c);
+  return c.html(FlashingPage({ hideLabeled: hide, next: aboutHref(hide), choice: flashingChoice(c) }));
+});
+
+app.post(flashingHref, async (c) => {
+  const { origin, protocol } = new URL(c.req.url);
+  const { flashing, next } = await c.req.parseBody();
+  if (flashing !== "on" && flashing !== "off") {
+    return c.html(ErrorPage({ status: 400, hideLabeled: hideLabeled(c) }), 400);
+  }
+
+  setCookie(c, flashingCookie, flashing, {
+    path: "/", httpOnly: true, secure: protocol === "https:", sameSite: "Lax", maxAge: 60 * 60 * 24 * 365,
+  });
+  return c.redirect(returnPath(next, origin), 303);
+});
+
+app.use("*", async (c, next) => {
+  if (c.req.method === "GET" && !c.req.path.startsWith("/api/") && !flashingChoice(c)) {
+    const { pathname, search } = new URL(c.req.url);
+    return c.html(FlashingPage({ hideLabeled: hideLabeled(c), next: pathname + search }));
+  }
   await next();
 });
 
@@ -52,7 +97,7 @@ app.get("/search", async (c) => {
   const options = searchOptions(c);
   if (!options) return c.html(ErrorPage({ status: 400, hideLabeled: hideLabeled(c) }), 400);
 
-  const result = await searchCatalog(c.env.DB, options.query, options);
+  const result = await searchCatalog(c.env.DB, options.query, { ...options, ...visibility(c) });
   return c.html(SearchPage({ ...options, ...result, pageSize: PAGE_SIZE }));
 });
 
@@ -60,14 +105,15 @@ app.get("/api/search", async (c) => {
   const options = searchOptions(c);
   if (!options) return c.json({ error: "Invalid query, year range, or page." }, 400);
 
-  const result = await searchCatalog(c.env.DB, options.query, options);
+  const result = await searchCatalog(c.env.DB, options.query, { ...options, ...visibility(c) });
   return c.json({ ...options, ...result, pageSize: PAGE_SIZE });
 });
 
 app.get("/rummage", async (c) => {
-  const hide = hideLabeled(c);
+  const view = visibility(c);
+  const hide = view.hideLabeled;
   const exclude = c.req.query("exclude") ?? "";
-  const id = await rummage(c.env.DB, hide, exclude) ?? (exclude ? await rummage(c.env.DB, hide, "") : null);
+  const id = await rummage(c.env.DB, view, exclude) ?? (exclude ? await rummage(c.env.DB, view, "") : null);
   if (!id) return c.html(SearchPage({
     query: "", hideLabeled: hide, results: [], total: 0, page: 1, pageSize: PAGE_SIZE, rummageEmpty: true,
   }));
@@ -76,22 +122,20 @@ app.get("/rummage", async (c) => {
 });
 
 app.get("/i/:id", async (c) => {
-  const hide = hideLabeled(c);
-  const result = await getItem(c.env.DB, c.req.param("id"), hide);
+  const view = visibility(c);
+  const hide = view.hideLabeled;
+  const result = await getItem(c.env.DB, c.req.param("id"), view);
   if (!result) return c.html(ErrorPage({ status: 404, hideLabeled: hide }), 404);
 
   return c.html(ItemPage({ result, hideLabeled: hide }));
 });
 
 app.get("/go/:id", async (c) => {
-  const hide = hideLabeled(c);
-  const result = await getItem(c.env.DB, c.req.param("id"), hide);
+  const view = visibility(c);
+  const result = await getItem(c.env.DB, c.req.param("id"), view);
   const destination = result?.linkStatus === "archived-only" ? result.archiveUrl : result?.url;
-  if (!result || !destination) return c.html(ErrorPage({ status: 404, hideLabeled: hide }), 404);
+  if (!destination) return c.html(ErrorPage({ status: 404, hideLabeled: view.hideLabeled }), 404);
 
-  if (result.labels.length && c.req.query("confirmed") !== "1") {
-    return c.html(ConfirmPage({ result, hideLabeled: hide }));
-  }
   return c.redirect(destination, 303);
 });
 

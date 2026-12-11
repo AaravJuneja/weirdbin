@@ -23,20 +23,28 @@ async function search(query: string, options: Record<string, string> = {}): Prom
   return response.json();
 }
 
+function page(path: string, flashing = "off") {
+  return exports.default.fetch(`https://weirdbin.test${path}`, {
+    headers: { cookie: `weirdbin_flashing=${flashing}` }, redirect: "manual",
+  });
+}
+
 async function addItem(
   id: string,
   title: string,
-  options: { pending?: boolean; labels?: string[]; body?: string; year?: number; archive?: string } = {},
+  options: { pending?: boolean; labels?: string[]; body?: string; year?: number; archive?: string; image?: string } = {},
 ) {
   await env.DB.prepare(`INSERT INTO items (
-    id, url, domain, title, year, body, source_kind, labels, evidence, status, reviewed_at, archive_url, link_status
-  ) VALUES (?, ?, ?, ?, ?, ?, 'project', ?, ?, ?, ?, ?, ?)`)
+    id, url, domain, title, year, body, source_kind, labels, evidence, status, reviewed_at, archive_url, link_status,
+    preview_image_url
+  ) VALUES (?, ?, ?, ?, ?, ?, 'project', ?, ?, ?, ?, ?, ?, ?)`)
     .bind(
       id, `https://${id}.example/`, `${id}.example`, `Fixture: ${title}`,
       options.year ?? null, options.body ?? "", JSON.stringify(options.labels ?? []),
       options.pending ? "[]" : JSON.stringify([{ kind: "known-author", detail: "Test fixture evidence" }]),
       options.pending ? "pending" : "published", options.pending ? null : "2026-12-11",
       options.archive ?? null, options.archive ? "archived-only" : "live",
+      options.image ?? null,
     ).run();
 }
 
@@ -49,13 +57,16 @@ describe("search and publication", () => {
   it("renders populated search and item pages from D1", async () => {
     await addItem("rendered", "Penguin project", { year: 2006 });
 
-    const results = await exports.default.fetch("https://weirdbin.test/search?q=penguin");
+    const results = await page("/search?q=penguin");
     expect(results.status).toBe(200);
     expect(await results.text()).toContain("Fixture: Penguin project");
 
-    const item = await exports.default.fetch("https://weirdbin.test/i/rendered");
+    const item = await page("/i/rendered");
     expect(item.status).toBe(200);
-    expect(await item.text()).toContain("Fixture: Penguin project");
+    const html = await item.text();
+    expect(html).toContain("Fixture: Penguin project");
+    expect(html).toContain("Sources");
+    expect(html).not.toMatch(/Why we think a person made this|Checked by a person/);
   });
 
   it("searches approved text, supports literal phrases and stems, and weights titles", async () => {
@@ -80,8 +91,8 @@ describe("search and publication", () => {
 
     await env.DB.prepare("UPDATE items SET status = 'rejected' WHERE id = 'review'").run();
     expect((await search("penguin")).total).toBe(0);
-    expect((await exports.default.fetch("https://weirdbin.test/i/review")).status).toBe(404);
-    expect((await exports.default.fetch("https://weirdbin.test/go/review")).status).toBe(404);
+    expect((await page("/i/review")).status).toBe(404);
+    expect((await page("/go/review")).status).toBe(404);
   });
 
   it("applies year and label filters and rejects malformed options", async () => {
@@ -103,22 +114,48 @@ describe("outbound navigation", () => {
     await addItem("labeled", "Labeled find", { labels: ["adult"] });
     await addItem("pending", "Pending find", { pending: true });
 
-    const response = await exports.default.fetch("https://weirdbin.test/rummage?hide=labeled&exclude=first", { redirect: "manual" });
+    const response = await page("/rummage?hide=labeled&exclude=first");
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("/i/second?hide=labeled");
-    expect((await exports.default.fetch("https://weirdbin.test/i/labeled?hide=labeled")).status).toBe(404);
+    expect((await page("/i/labeled?hide=labeled")).status).toBe(404);
   });
 
-  it("shows a confirmation before redirecting labeled finds to their approved archive", async () => {
+  it("skips per-find confirmations and applies the flashing preference across routes", async () => {
     await addItem("archived", "Archived find", { labels: ["flashing"], archive: "https://archive.example/snapshot" });
+    await addItem("shock", "Shock find", { labels: ["shock"] });
 
-    const confirm = await exports.default.fetch("https://weirdbin.test/go/archived", { redirect: "manual" });
-    expect(confirm.status).toBe(200);
-    expect(await confirm.text()).toContain("/go/archived?confirmed=1");
-    expect(confirm.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect((await search("find")).results.map(({ id }) => id)).toEqual(["shock"]);
+    expect((await page("/rummage")).headers.get("location")).toBe("/i/shock");
+    expect((await page("/i/archived")).status).toBe(404);
+    expect((await page("/go/archived?confirmed=1")).status).toBe(404);
+    expect((await page("/go/shock")).headers.get("location")).toBe("https://shock.example/");
 
-    const go = await exports.default.fetch("https://weirdbin.test/go/archived?confirmed=1", { redirect: "manual" });
+    const go = await page("/go/archived", "on");
     expect(go.status).toBe(303);
     expect(go.headers.get("location")).toBe("https://archive.example/snapshot");
+  });
+
+  it("asks once and resumes the original request after saving the choice", async () => {
+    const start = await exports.default.fetch("https://weirdbin.test/search?q=penguin");
+    expect(await start.text()).toContain("Show flashing images?");
+
+    const set = (next: string) => exports.default.fetch("https://weirdbin.test/preferences/flashing", {
+      method: "POST", body: new URLSearchParams({ next, flashing: "off" }), redirect: "manual",
+    });
+    const saved = await set("/search?q=penguin");
+    expect(saved.status).toBe(303);
+    expect(saved.headers.get("location")).toBe("/search?q=penguin");
+    expect(saved.headers.get("set-cookie")).toContain("weirdbin_flashing=off");
+    expect((await set("//example.org")).headers.get("location")).toBe("/");
+    expect(await (await page("/search?q=penguin")).text()).not.toContain("Show flashing images?");
+  });
+
+  it("returns link previews only from supported image hosts", async () => {
+    await addItem("valid", "Penguin preview", { image: "https://i.ytimg.com/vi/DtpFPON_Bb8/hqdefault.jpg" });
+    await addItem("unsupported", "Penguin preview", { image: "https://unsupported.example/image.jpg" });
+    const { results } = await search("penguin");
+    expect(results.map(({ previewImageUrl }) => previewImageUrl)).toEqual([
+      "https://i.ytimg.com/vi/DtpFPON_Bb8/hqdefault.jpg", null,
+    ]);
   });
 });

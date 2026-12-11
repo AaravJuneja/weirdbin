@@ -2,7 +2,7 @@
 
 Weirdbin is a search and discovery engine for the weird, human-made internet: fan shrines, niche archives, browser toys, serious work on ridiculous subjects, and whatever happened to be funny in 2004.
 
-The site itself was built with AI help. The public index is for human-made finds, and each find needs a human review with authorship evidence before it appears. The current milestone is a local search and discovery app; there is no live corpus yet.
+The public index is for human-made finds. Each listing needs human review and source evidence before it appears.
 
 ## Run locally
 
@@ -22,13 +22,18 @@ bun run test
 bun run build
 ```
 
-The final command is a Wrangler dry run. The checked-in D1 binding is for local development and needs a real database configuration for deployment.
+The final command is a Wrangler dry run. Production uses a separate D1 binding. From the project’s authorized Cloudflare account, apply its migrations and deploy with:
+
+```sh
+bun x wrangler d1 migrations apply weirdbin --remote --env production
+bun x wrangler deploy --env production
+```
 
 ## How it works
 
 The app renders HTML with Hono JSX on a Cloudflare Worker. Drizzle defines the typed D1 catalog schema and generates its migrations. A custom SQL migration defines the SQLite FTS5 index and triggers that keep it in sync with published items. Search gives matches in titles and tags more weight than matches in page text; Rummage picks an eligible domain, then picks a find from that domain.
 
-`GET /api/search?q=penguin` returns paginated JSON. Optional parameters are `from`, `to`, `page`, and `hide=labeled`. The same search, year filters, label preference, Rummage, and outbound confirmations work through ordinary HTML navigation.
+`GET /api/search?q=penguin` returns paginated JSON. Optional parameters are `from`, `to`, `page`, and `hide=labeled`. On the first website visit, a flashing images choice is saved in a cookie and can be changed under About. Search, Rummage, and direct links honor the preference. API requests without that cookie leave flashing finds out.
 
 The next milestone adds a curator workflow and a reporting path. Scheduled crawling will use Cloudflare Workflows and Queues after that.
 

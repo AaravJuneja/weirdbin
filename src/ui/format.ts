@@ -30,18 +30,6 @@ export function displayHost(value: string): string {
   }
 }
 
-const reviewDateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-export function formatDate(iso: string): string | null {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : reviewDateFormat.format(date);
-}
-
 export function formatCount(n: number): string {
   return n.toLocaleString("en-US");
 }

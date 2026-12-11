@@ -47,11 +47,8 @@ export function goHref(id: string, hideLabeled: boolean): string {
   return withQuery(`/go/${encodeURIComponent(id)}`, hideParams(hideLabeled));
 }
 
-export function confirmedGoHref(id: string): string {
-  return `/go/${encodeURIComponent(id)}?confirmed=1`;
-}
-
 export function aboutHref(hideLabeled: boolean): string {
   return withQuery("/about", hideParams(hideLabeled));
 }
+export const flashingHref = "/preferences/flashing";
 export const sourceCodeHref = "https://github.com/AaravJuneja/weirdbin";

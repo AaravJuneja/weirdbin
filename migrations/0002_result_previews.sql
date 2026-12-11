@@ -1,0 +1,1 @@
+ALTER TABLE `items` ADD `preview_image_url` text;

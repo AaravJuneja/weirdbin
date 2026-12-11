@@ -22,6 +22,8 @@ export interface Result {
   url: string;
   title: string;
   curatorNote: string | null;
+  previewImageUrl: string | null;
+  previewText: string | null;
   foundBy: string | null;
   year: number | null;
   sourceKind: SourceKind;
