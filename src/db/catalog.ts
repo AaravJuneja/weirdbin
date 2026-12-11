@@ -1,11 +1,11 @@
 import { drizzle } from "drizzle-orm/d1";
 import { and, asc, count, eq, gte, lte, sql } from "drizzle-orm";
-import type { Result } from "../types";
+import type { PreviewPlayback, Result } from "../types";
 import { items } from "./schema";
 
 export const PAGE_SIZE = 20;
 export const MAX_QUERY_LENGTH = 160;
-export const PREVIEW_IMAGE_ORIGINS = [
+export const PREVIEW_ASSET_ORIGINS = [
   "https://i.ytimg.com",
   "https://cdnb.artstation.com",
   "https://www.acritica.com",
@@ -28,6 +28,7 @@ export const PREVIEW_IMAGE_ORIGINS = [
   "https://cdn.meme.am",
   "https://infinity.unstable.life",
 ];
+export const PREVIEW_FRAME_ORIGIN = "https://www.youtube-nocookie.com";
 
 interface Visibility {
   hideLabeled: boolean;
@@ -74,9 +75,56 @@ function publicUrl(value: string): string | null {
   return null;
 }
 
+function getPreview(row: ItemRow, destination: string | null): Pick<Result, "previewImageUrl" | "previewPlayback"> {
+  if (row.labels.includes("adult") || row.labels.includes("shock")) {
+    return { previewImageUrl: null, previewPlayback: null };
+  }
+
+  const stored = row.previewImageUrl && publicUrl(row.previewImageUrl);
+  const image = stored ? new URL(stored) : null;
+  const source = destination && row.linkStatus === "live" ? new URL(destination) : null;
+  let previewImageUrl: string | null = null;
+  let previewPlayback: PreviewPlayback | null = null;
+
+  for (const url of [image, source]) {
+    if (!url || !PREVIEW_ASSET_ORIGINS.includes(url.origin)) continue;
+    if (/\.(mp4|webm)$/i.test(url.pathname)) {
+      previewPlayback ??= { kind: "video", url: url.href };
+    } else if (/\.gif$/i.test(url.pathname) && !/(?:_s|_still)\.gif$/i.test(url.pathname)) {
+      previewPlayback ??= { kind: "gif", url: url.href };
+    } else if (url === image) {
+      previewImageUrl = url.href;
+    }
+  }
+
+  if (source?.origin === "https://giphy.com" || source?.origin === "https://www.giphy.com") {
+    const id = /^\/gifs\/(?:[\w-]+-)?([a-z\d]+)\/?$/i.exec(source.pathname)?.[1];
+    if (id) {
+      const base = `https://media.giphy.com/media/${id}`;
+      previewImageUrl ??= `${base}/giphy_s.gif`;
+      previewPlayback = { kind: "video", url: `${base}/giphy.mp4` };
+    }
+  }
+
+  let videoId: string | undefined;
+  if (source && ["https://www.youtube.com", "https://youtube.com", "https://m.youtube.com"].includes(source.origin)) {
+    videoId = source.pathname === "/watch" ? source.searchParams.get("v") ?? undefined
+      : /^\/(?:shorts|embed)\/([^/]+)\/?$/.exec(source.pathname)?.[1];
+  } else if (source?.origin === "https://youtu.be") {
+    videoId = /^\/([^/]+)\/?$/.exec(source.pathname)?.[1];
+  }
+  if (videoId && /^[\w-]{11}$/.test(videoId)) {
+    previewImageUrl ??= `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    previewPlayback ??= {
+      kind: "embed", url: `${PREVIEW_FRAME_ORIGIN}/embed/${videoId}?autoplay=1&mute=1&end=15&playsinline=1`,
+    };
+  }
+
+  return { previewImageUrl, previewPlayback };
+}
+
 function toResult(row: ItemRow): Result {
-  const preview = row.previewImageUrl && !row.labels.includes("adult") && !row.labels.includes("shock")
-    ? publicUrl(row.previewImageUrl) : null;
+  const url = publicUrl(row.url);
   const evidence = row.evidence.map(({ kind, detail, url }) => ({
     kind,
     detail,
@@ -85,10 +133,10 @@ function toResult(row: ItemRow): Result {
 
   return {
     id: row.id,
-    url: publicUrl(row.url) ?? "",
+    url: url ?? "",
     title: row.title,
     curatorNote: row.curatorNote,
-    previewImageUrl: preview && PREVIEW_IMAGE_ORIGINS.includes(new URL(preview).origin) ? preview : null,
+    ...getPreview(row, url),
     previewText: row.body.trim().slice(0, 140) || null,
     foundBy: row.foundBy,
     year: row.year,

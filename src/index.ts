@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
-import { getItem, MAX_QUERY_LENGTH, PAGE_SIZE, PREVIEW_IMAGE_ORIGINS, rummage, searchCatalog } from "./db/catalog";
+import { getItem, MAX_QUERY_LENGTH, PAGE_SIZE, PREVIEW_ASSET_ORIGINS, PREVIEW_FRAME_ORIGIN, rummage, searchCatalog } from "./db/catalog";
 import type { SearchView } from "./types";
 import { AboutPage } from "./ui/pages/about";
 import { ErrorPage } from "./ui/pages/error";
@@ -58,7 +58,8 @@ function searchOptions(c: AppContext): Pick<SearchView, "query" | "from" | "to" 
 }
 
 app.use("*", async (c, next) => {
-  c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${PREVIEW_IMAGE_ORIGINS.join(" ")}; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
+  const previewOrigins = PREVIEW_ASSET_ORIGINS.join(" ");
+  c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${previewOrigins}; media-src ${previewOrigins}; frame-src ${PREVIEW_FRAME_ORIGIN}; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
   c.header("Referrer-Policy", "no-referrer");
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Cache-Control", "no-store");

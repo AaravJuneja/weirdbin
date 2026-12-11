@@ -17,12 +17,18 @@ export interface Evidence {
   url?: string;
 }
 
+export interface PreviewPlayback {
+  kind: "gif" | "video" | "embed";
+  url: string;
+}
+
 export interface Result {
   id: string;
   url: string;
   title: string;
   curatorNote: string | null;
   previewImageUrl: string | null;
+  previewPlayback: PreviewPlayback | null;
   previewText: string | null;
   foundBy: string | null;
   year: number | null;

@@ -10,6 +10,8 @@ Search for old memes, forgotten browser games, fan shrines, and serious work on 
 - **Rummage** picks a domain at random, then picks an individual find from that domain. A large collection can't take over the draw.
 - **Sources** on each published find link to public references. If the original is gone, **Open the archived copy** takes you to the saved page.
 
+GIFs and muted video previews play when visible, unless your device requests reduced motion. YouTube previews play inline when you select **Play preview**.
+
 Weirdbin asks about flashing images on your first visit and remembers your choice. Change it any time in [About](https://weirdbin.squeakyfiddlepro.me/about). The search filter can hide all labeled finds.
 
 The site renders HTML with Hono JSX on a Cloudflare Worker. Drizzle defines the D1 catalog schema, and SQLite triggers keep the FTS5 search index in sync with published listings.

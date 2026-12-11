@@ -4,6 +4,7 @@ import { displayHost, tiltClass } from "../format";
 import { goHref, itemHref } from "../urls";
 import { EvidenceList } from "./evidence";
 import { Labels } from "./labels";
+import { Preview } from "./preview";
 import { SourceIcon } from "./source-icon";
 
 /** The pink price tag. The find's year is its price. */
@@ -48,25 +49,14 @@ const PANEL_TONES: Record<ReturnType<typeof tiltClass>, string> = {
   "tilt-5": "card-panel-mark",
 };
 
-/** The art at the front of a card: a real preview still, or the find's own words when there is none. */
-function CardArt({ result, image, panelText }: { result: Result; image: string | null; panelText: string | null }) {
+/** The find's own words fill the card when there is no preview image. */
+function CardArt({ result, panelText }: { result: Result; panelText: string | null }) {
+  const frame = result.previewImageUrl ? "card-frame" : `card-frame card-panel ${PANEL_TONES[tiltClass(result.id)]}`;
   return (
     <div class="card-art">
-      {image ? (
-        <div class="card-frame">
-          <img src={image} alt="" loading="lazy" decoding="async" />
-        </div>
-      ) : (
-        <div class={`card-frame card-panel ${PANEL_TONES[tiltClass(result.id)]}`}>
-          {panelText ? (
-            <p class="card-panel-text">{panelText}</p>
-          ) : (
-            <p class="card-panel-text card-panel-title">
-              {result.title}
-            </p>
-          )}
-        </div>
-      )}
+      <Preview result={result} className={frame}>
+        {panelText ? <p class="card-panel-text">{panelText}</p> : <p class="card-panel-text card-panel-title">{result.title}</p>}
+      </Preview>
       <Labels labels={result.labels} />
     </div>
   );
@@ -81,7 +71,7 @@ export function Tag({ result, hideLabeled }: { result: Result; hideLabeled: bool
 
   return (
     <article class="card">
-      <CardArt result={result} image={image} panelText={panelText} />
+      <CardArt result={result} panelText={panelText} />
       <h2 class="card-title">
         <a href={href}>{result.title}</a>
       </h2>

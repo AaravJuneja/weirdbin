@@ -542,6 +542,49 @@ body:has(.cards) {
   object-position: top center;
 }
 
+.preview-player {
+  position: relative;
+}
+
+.preview-player .preview-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  border: 0;
+  background: var(--field);
+  object-fit: contain;
+  object-position: center;
+}
+
+.preview-player.is-playing .preview-media {
+  visibility: visible;
+}
+
+.preview-toggle {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0.375rem 0.375rem auto;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 var(--size-xs) / 1.25 var(--font-text);
+  cursor: pointer;
+}
+
+.preview-player:has(iframe) {
+  /* YouTube needs a 200px player, plus the card's borders. */
+  min-height: 204px;
+  aspect-ratio: 16 / 9;
+}
+
+.preview-player:has(iframe) .preview-toggle {
+  inset-block: 0.375rem auto;
+}
+
 .card-art .labels {
   position: absolute;
   top: 0.625rem;
@@ -919,12 +962,29 @@ body:has(.cards) {
   margin-top: 1.75rem;
 }
 
-.find-preview {
+.find-preview > img {
   display: block;
   max-width: 100%;
   max-height: 24rem;
-  margin-block: 1rem;
   object-fit: contain;
+}
+
+.find-preview {
+  margin-block: 1rem;
+}
+
+.find-preview.preview-player {
+  max-width: 32rem;
+  aspect-ratio: 4 / 3;
+}
+
+.find-preview.preview-player > img {
+  width: 100%;
+  height: 100%;
+}
+
+.find-preview.preview-player:has(iframe) {
+  aspect-ratio: 16 / 9;
 }
 
 .find-excerpt {
@@ -1024,6 +1084,19 @@ body:has(.cards) {
 
   .card-frame img {
     object-position: left top;
+  }
+
+  .card:has(iframe) > * {
+    grid-column: 1 / -1;
+  }
+
+  .card:has(iframe) > .card-art {
+    grid-row: auto;
+    margin-bottom: 0.875rem;
+  }
+
+  .card-frame .preview-media {
+    object-position: center;
   }
 
   .card-panel {

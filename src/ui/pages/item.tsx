@@ -1,5 +1,6 @@
 import type { Result } from "../../types";
 import { EvidenceList } from "../components/evidence";
+import { Preview } from "../components/preview";
 import { FindFacts, FindWhere, PriceTag } from "../components/tag";
 import { findCopy, rummageCopy } from "../copy";
 import { Layout } from "../layout";
@@ -7,13 +8,15 @@ import { goHref, rummageHref } from "../urls";
 
 export function ItemPage({ result, hideLabeled }: { result: Result; hideLabeled: boolean }) {
   return (
-    <Layout title={result.title} description={result.curatorNote ?? undefined} hideLabeled={hideLabeled}>
+    <Layout title={result.title} description={result.curatorNote ?? undefined} hideLabeled={hideLabeled} playablePreviews={!!result.previewPlayback}>
       <article class="find find-page">
         <PriceTag result={result} size="large" />
         <div class="find-body">
           <h1 class="find-title">{result.title}</h1>
-          {result.previewImageUrl ? (
-            <img class="find-preview" src={result.previewImageUrl} alt="" decoding="async" />
+          {result.previewImageUrl || result.previewPlayback ? (
+            <Preview result={result} className="find-preview">
+              {result.previewText ? <blockquote class="find-excerpt">{result.previewText}</blockquote> : null}
+            </Preview>
           ) : result.previewText ? (
             <blockquote class="find-excerpt">{result.previewText}</blockquote>
           ) : null}

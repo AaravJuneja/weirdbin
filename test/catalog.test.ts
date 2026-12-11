@@ -32,14 +32,14 @@ function page(path: string, flashing = "off") {
 async function addItem(
   id: string,
   title: string,
-  options: { pending?: boolean; labels?: string[]; body?: string; year?: number; archive?: string; image?: string } = {},
+  options: { pending?: boolean; labels?: string[]; body?: string; year?: number; archive?: string; image?: string; url?: string } = {},
 ) {
   await env.DB.prepare(`INSERT INTO items (
     id, url, domain, title, year, body, source_kind, labels, evidence, status, reviewed_at, archive_url, link_status,
     preview_image_url
   ) VALUES (?, ?, ?, ?, ?, ?, 'project', ?, ?, ?, ?, ?, ?, ?)`)
     .bind(
-      id, `https://${id}.example/`, `${id}.example`, `Fixture: ${title}`,
+      id, options.url ?? `https://${id}.example/`, `${id}.example`, `Fixture: ${title}`,
       options.year ?? null, options.body ?? "", JSON.stringify(options.labels ?? []),
       options.pending ? "[]" : JSON.stringify([{ kind: "known-author", detail: "Test fixture evidence" }]),
       options.pending ? "pending" : "published", options.pending ? null : "2026-12-11",
@@ -169,5 +169,34 @@ describe("outbound navigation", () => {
     expect(results.map(({ previewImageUrl }) => previewImageUrl)).toEqual([
       "https://i.ytimg.com/vi/DtpFPON_Bb8/hqdefault.jpg", null,
     ]);
+  });
+
+  it("renders playable previews from supported sources and keeps media behind content labels", async () => {
+    const giphy = "https://media.giphy.com/media/148ujdR19pIXWU/giphy.mp4";
+    const gif = "https://i.kym-cdn.com/example/preview.gif";
+    const youtube = "https://www.youtube-nocookie.com/embed/AWOyEIuVzzQ";
+    await addItem("giphy", "Penguin preview", { url: "https://giphy.com/gifs/148ujdR19pIXWU" });
+    await addItem("gif", "Penguin preview", { image: gif });
+    await addItem("youtube", "Penguin preview", { url: "https://www.youtube.com/watch?v=AWOyEIuVzzQ" });
+    await addItem("adult", "Penguin preview", { labels: ["adult"], url: "https://giphy.com/gifs/separate" });
+    await addItem("flashing", "Penguin preview", { labels: ["flashing"], url: "https://media.giphy.com/media/flashing/preview.webm" });
+    await addItem("unsupported-video", "Penguin preview", { url: "https://unsupported.example/preview.mp4" });
+
+    const { results } = await search("penguin");
+    const playable = Object.fromEntries(results.map(result => [result.id, result.previewPlayback]));
+    expect(playable).toEqual({
+      giphy: { kind: "video", url: giphy },
+      gif: { kind: "gif", url: gif },
+      youtube: { kind: "embed", url: expect.stringContaining(youtube) },
+      adult: null,
+      "unsupported-video": null,
+    });
+    const cards = await page("/search?q=penguin");
+    expect(cards.headers.get("Content-Security-Policy")).toContain("frame-src https://www.youtube-nocookie.com");
+    expect(await cards.text()).toContain('data-preview-kind="video"');
+    expect(await (await page("/i/youtube")).text()).toContain('data-preview-kind="embed"');
+    expect(await (await page("/i/flashing", "on")).text()).toContain('data-preview-kind="video"');
+    expect((await page("/i/flashing")).status).toBe(404);
+    expect(await (await page("/i/adult")).text()).not.toContain("data-preview-src");
   });
 });

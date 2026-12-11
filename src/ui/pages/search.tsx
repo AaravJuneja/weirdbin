@@ -21,7 +21,8 @@ export function SearchPage(view: SearchView) {
   const hasYears = from !== undefined || to !== undefined;
 
   return (
-    <Layout title={query ? `Search: ${query}` : "Search"} hideLabeled={hideLabeled} headerSearch={false} noindex>
+    <Layout title={query ? `Search: ${query}` : "Search"} hideLabeled={hideLabeled} headerSearch={false} noindex
+      playablePreviews={view.results.some(result => result.previewPlayback)}>
       <div class="search-tools">
         <SearchForm variant="full" q={query} from={from} to={to} hideLabeled={hideLabeled} maxYear={maxYear} />
         <YearFilter q={query} from={from} to={to} hideLabeled={hideLabeled} maxYear={maxYear} />
