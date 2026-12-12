@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { getItem, MAX_QUERY_LENGTH, PAGE_SIZE, PREVIEW_ASSET_ORIGINS, PREVIEW_FRAME_ORIGIN, rummage, searchCatalog } from "./db/catalog";
+import type { CatalogBindings } from "./db/catalog";
 import type { SearchView } from "./types";
 import { AboutPage } from "./ui/pages/about";
 import { ErrorPage } from "./ui/pages/error";
@@ -11,7 +12,7 @@ import { ItemPage } from "./ui/pages/item";
 import { SearchPage } from "./ui/pages/search";
 import { aboutHref, flashingHref } from "./ui/urls";
 
-type AppEnv = { Bindings: { DB: D1Database } };
+type AppEnv = { Bindings: CatalogBindings };
 type AppContext = Context<AppEnv>;
 
 const app = new Hono<AppEnv>();
@@ -98,7 +99,7 @@ app.get("/search", async (c) => {
   const options = searchOptions(c);
   if (!options) return c.html(ErrorPage({ status: 400, hideLabeled: hideLabeled(c) }), 400);
 
-  const result = await searchCatalog(c.env.DB, options.query, { ...options, ...visibility(c) });
+  const result = await searchCatalog(c.env, options.query, { ...options, ...visibility(c) });
   return c.html(SearchPage({ ...options, ...result, pageSize: PAGE_SIZE }));
 });
 
@@ -106,7 +107,7 @@ app.get("/api/search", async (c) => {
   const options = searchOptions(c);
   if (!options) return c.json({ error: "Invalid query, year range, or page." }, 400);
 
-  const result = await searchCatalog(c.env.DB, options.query, { ...options, ...visibility(c) });
+  const result = await searchCatalog(c.env, options.query, { ...options, ...visibility(c) });
   return c.json({ ...options, ...result, pageSize: PAGE_SIZE });
 });
 
@@ -125,7 +126,7 @@ app.get("/rummage", async (c) => {
 app.get("/i/:id", async (c) => {
   const view = visibility(c);
   const hide = view.hideLabeled;
-  const result = await getItem(c.env.DB, c.req.param("id"), view);
+  const result = await getItem(c.env, c.req.param("id"), view);
   if (!result) return c.html(ErrorPage({ status: 404, hideLabeled: hide }), 404);
 
   return c.html(ItemPage({ result, hideLabeled: hide }));
@@ -133,7 +134,7 @@ app.get("/i/:id", async (c) => {
 
 app.get("/go/:id", async (c) => {
   const view = visibility(c);
-  const result = await getItem(c.env.DB, c.req.param("id"), view);
+  const result = await getItem(c.env, c.req.param("id"), view);
   const destination = result?.linkStatus === "archived-only" ? result.archiveUrl : result?.url;
   if (!destination) return c.html(ErrorPage({ status: 404, hideLabeled: view.hideLabeled }), 404);
 

@@ -36,6 +36,13 @@
       "when": 1796956116196,
       "tag": "0004_bulk_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797067147556,
+      "tag": "0005_bulk_overrides",
+      "breakpoints": true
     }
   ]
 }

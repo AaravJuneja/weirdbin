@@ -1,6 +1,9 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQLWrapper } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { Evidence, Label, SourceKind } from "../types";
+
+export const bulkOverridePredicate = (table: { collection: SQLWrapper; status: SQLWrapper }) =>
+  sql`(${table.collection} IS NULL OR ${table.status} <> 'published')`;
 
 export const items = sqliteTable("items", {
   rowId: integer("row_id").primaryKey(),
@@ -25,6 +28,7 @@ export const items = sqliteTable("items", {
 }, (table) => [
   index("items_rummage_domain").on(table.domain)
     .where(sql`${table.status} = 'published' AND ${table.collection} IS NULL`),
+  index("items_bulk_overrides").on(table.id, table.url).where(bulkOverridePredicate(table)),
   check("item_title", sql`length(trim(${table.title})) > 0`),
   check("item_year", sql`${table.year} BETWEEN 1900 AND 9999`),
   check("item_source_kind", sql`${table.sourceKind} IN (

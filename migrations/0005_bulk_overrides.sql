@@ -1,0 +1,1 @@
+CREATE INDEX `items_bulk_overrides` ON `items` (`id`,`url`) WHERE ("items"."collection" IS NULL OR "items"."status" <> 'published');

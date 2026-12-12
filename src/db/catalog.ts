@@ -1,7 +1,10 @@
+import { createClient } from "@libsql/client/web";
+import { and, asc, count, eq, gte, lte, or, sql, type SQL } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { and, asc, count, eq, gte, lte, sql } from "drizzle-orm";
+import { drizzle as drizzleLibsql } from "drizzle-orm/libsql/web";
+import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import type { PreviewPlayback, Result } from "../types";
-import { items } from "./schema";
+import { bulkOverridePredicate, items } from "./schema";
 
 export const PAGE_SIZE = 20;
 export const MAX_QUERY_LENGTH = 160;
@@ -33,6 +36,23 @@ export const PREVIEW_FRAME_ORIGIN = "https://www.youtube-nocookie.com";
 interface Visibility {
   hideLabeled: boolean;
   hideFlashing: boolean;
+}
+
+export interface CatalogBindings {
+  DB: D1Database;
+  TURSO_URL?: string;
+  TURSO_AUTH_TOKEN?: string;
+}
+
+type SearchOptions = Visibility & { from?: number; to?: number; page: number };
+
+function bulkCatalog({ TURSO_URL: url, TURSO_AUTH_TOKEN: authToken }: CatalogBindings) {
+  if (!url || !authToken) return null;
+  return drizzleLibsql(createClient({
+    url,
+    authToken,
+    fetch: (request: Request) => fetch(request, { signal: AbortSignal.timeout(3000) }),
+  }));
 }
 
 const resultColumns = {
@@ -180,30 +200,71 @@ function diversify(rows: RankedItem[]): RankedItem[] {
   return ranked;
 }
 
-export async function searchCatalog(
-  binding: D1Database,
-  query: string,
-  options: Visibility & { from?: number; to?: number; page: number },
-): Promise<{ results: Result[]; total: number }> {
-  const match = matchExpression(query);
-  if (!match) return { results: [], total: 0 };
-
-  const db = drizzle(binding);
+function searchQueries<RunResult>(
+  db: BaseSQLiteDatabase<"async", RunResult>, match: string, options: SearchOptions,
+  limit: number, offset: number, scope?: SQL,
+) {
   const filters = and(
     sql`item_search MATCH ${match}`,
     visible(options),
     options.from === undefined ? undefined : gte(items.year, options.from),
     options.to === undefined ? undefined : lte(items.year, options.to),
+    scope,
   );
   const index = sql`item_search`;
   const matchRow = sql`item_search.rowid = ${items.rowId}`;
   const score = sql<number>`bm25(item_search, 8, 5, 3, 1)`;
   const isCollection = sql<number>`${items.collection} IS NOT NULL`;
-  const [totals, hits] = await db.batch([
+  return [
     db.select({ total: count() }).from(items).innerJoin(index, matchRow).where(filters),
     db.select({ ...resultColumns, score, isCollection }).from(items).innerJoin(index, matchRow).where(filters)
-      .orderBy(asc(isCollection), asc(score), asc(items.rowId)).limit(PAGE_SIZE).offset((options.page - 1) * PAGE_SIZE),
-  ]);
+      .orderBy(asc(isCollection), asc(score), asc(items.rowId)).limit(limit).offset(offset),
+  ] as const;
+}
+
+async function keyHashes(values: string[]) {
+  const encoder = new TextEncoder();
+  return JSON.stringify(await Promise.all(values.map(async (value) => {
+    const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+    return btoa(String.fromCharCode(...new Uint8Array(digest)));
+  })));
+}
+
+export async function searchCatalog(
+  env: CatalogBindings, query: string, options: SearchOptions,
+): Promise<{ results: Result[]; total: number }> {
+  const match = matchExpression(query);
+  if (!match) return { results: [], total: 0 };
+
+  const db = drizzle(env.DB);
+  const offset = (options.page - 1) * PAGE_SIZE;
+  const bulk = bulkCatalog(env);
+  if (bulk) {
+    const [totals, curated, overrides] = await db.batch([
+      ...searchQueries(db, match, options, PAGE_SIZE, offset, sql`${items.collection} IS NULL`),
+      db.select({ id: items.id, url: items.url }).from(items).where(bulkOverridePredicate(items)),
+    ]);
+    const curatedTotal = totals[0].total;
+    // IDs and URLs from D1 can be private. Send only fingerprints to the public snapshot.
+    const [ids, urls] = await Promise.all([
+      keyHashes(overrides.map(({ id }) => id)),
+      keyHashes(overrides.map(({ url }) => url)),
+    ]);
+    const [countBulk, pageBulk] = searchQueries(bulk, match, options,
+      PAGE_SIZE - curated.length, Math.max(0, offset - curatedTotal),
+      sql`id_hash NOT IN (SELECT value FROM json_each(${ids})) AND url_hash NOT IN (SELECT value FROM json_each(${urls}))`,
+    );
+    try {
+      const [totals, imported] = curated.length === PAGE_SIZE
+        ? [await countBulk, []]
+        : await bulk.batch([countBulk, pageBulk]);
+      return { total: curatedTotal + totals[0].total, results: diversify([...curated, ...imported]).map(toResult) };
+    } catch {
+      console.warn("Bulk catalog search unavailable; using D1");
+    }
+  }
+
+  const [totals, hits] = await db.batch(searchQueries(db, match, options, PAGE_SIZE, offset));
 
   return {
     total: totals[0].total,
@@ -211,9 +272,30 @@ export async function searchCatalog(
   };
 }
 
-export async function getItem(binding: D1Database, id: string, visibility: Visibility): Promise<Result | null> {
-  const row = await drizzle(binding).select(resultColumns).from(items)
-    .where(and(visible(visibility), eq(items.id, id))).get();
+export async function getItem(env: CatalogBindings, id: string, visibility: Visibility): Promise<Result | null> {
+  const db = drizzle(env.DB);
+  const bulk = bulkCatalog(env);
+  if (bulk) {
+    const local = await db.select({ ...resultColumns, visible: sql<boolean>`${visible(visibility)}`.mapWith(Boolean) })
+      .from(items).where(and(eq(items.id, id), bulkOverridePredicate(items))).get();
+    if (local) return local.visible ? toResult(local) : null;
+
+    // A failed lookup falls back to D1. A successful miss stays a miss in the active snapshot.
+    const remote = await bulk.select(resultColumns).from(items)
+      .where(and(visible(visibility), eq(items.id, id))).get().then((row) => row ?? null).catch(() => {
+        console.warn("Bulk catalog item unavailable; using D1");
+        return undefined;
+      });
+    if (remote === null) return null;
+    if (remote) {
+      const blocked = await db.select({ id: items.id }).from(items).where(and(
+        bulkOverridePredicate(items), or(eq(items.id, remote.id), eq(items.url, remote.url)),
+      )).get();
+      return blocked ? null : toResult(remote);
+    }
+  }
+
+  const row = await db.select(resultColumns).from(items).where(and(visible(visibility), eq(items.id, id))).get();
   return row ? toResult(row) : null;
 }
 

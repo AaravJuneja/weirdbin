@@ -14,7 +14,7 @@ GIFs and muted video previews play when visible, unless your device requests red
 
 Weirdbin asks about flashing images on your first visit and remembers your choice. Change it any time in [About](https://weirdbin.squeakyfiddlepro.me/about). The search filter can hide all labeled finds.
 
-The site renders HTML with Hono JSX on a Cloudflare Worker. Drizzle defines the D1 catalog schema, and SQLite triggers keep the FTS5 search index in sync with published listings.
+The site renders HTML with Hono JSX on a Cloudflare Worker. Curated listings and Rummage use D1. Bulk listings can use a prebuilt Turso libSQL snapshot. Both use the same SQLite FTS5 schema and search query.
 
 ## Search API
 
@@ -62,6 +62,8 @@ bun x wrangler d1 migrations apply weirdbin --remote --env production
 bun x wrangler deploy --env production
 ```
 
+To enable the bulk snapshot, set `TURSO_URL` and `TURSO_AUTH_TOKEN` as Worker secrets. Use the HTTPS version of the database connection URL and a database-scoped token from `turso db tokens create NAME --read-only`. With no Turso configuration, or when Turso is unavailable, search and item links use the D1 catalog. For a full rollback, use `bun x wrangler rollback VERSION --env production` with the previous deployment's version ID.
+
 ## Collection imports
 
 With Python 3.12 or newer, put the files for one source group into `SNAPSHOTS` and generate batches in a new `OUTPUT` directory:
@@ -88,7 +90,21 @@ Apply migrations first, then load the numbered files in order. For the first bat
 bun x wrangler d1 execute weirdbin --local --file OUTPUT/01.sql
 ```
 
-For production, replace `--local` with `--remote --env production`. Replaying a batch leaves existing and rejected listings in place. Weirdbin sizes its scheduled imports to stay within 95% of the account's daily D1 read and write limits, counting usage from other projects. For manual imports, check shared headroom and the row counts Wrangler reports before loading each subsequent batch.
+For production, replace `--local` with `--remote --env production`. Replaying a batch leaves existing and rejected listings in place. When scheduled, D1 imports are capped at 95% of the account's daily read and write limits, counting usage from other projects. For manual imports, check shared headroom and the row counts Wrangler reports before loading each subsequent batch.
+
+### Bulk snapshot
+
+To build the snapshot, export the current D1 exclusions to a private file and supply only the generated public collection batches, in import order:
+
+```sh
+umask 077
+bun x wrangler d1 execute weirdbin --remote --env production --json \
+  --command "SELECT id, url FROM items WHERE collection IS NULL OR status <> 'published'" > overrides.json
+python3 scripts/build-bulk-catalog.py bulk.db OUTPUT/[0-9][0-9].sql --overrides overrides.json
+turso db create NAME --group GROUP --from-file bulk.db --wait
+```
+
+Use Turso's libSQL engine, which supports FTS5. D1 still controls exclusions for both stores: set an existing item's status to `rejected`. For a listing present only in the snapshot, insert a `rejected` row in D1 with the bulk ID and URL, using the item's domain, title, and source kind. Keep the rejected row in D1 so future builds and live queries still exclude it.
 
 ## License
 
