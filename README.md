@@ -88,7 +88,7 @@ Apply migrations first, then load the numbered files in order. For the first bat
 bun x wrangler d1 execute weirdbin --local --file OUTPUT/01.sql
 ```
 
-For production, replace `--local` with `--remote --env production`. Replaying a batch leaves existing and rejected listings in place. Weirdbin sizes its scheduled imports to stay within 80% of the account's daily D1 read and write limits, counting usage from other projects. For manual imports, check shared headroom and the row counts Wrangler reports before loading each subsequent batch.
+For production, replace `--local` with `--remote --env production`. Replaying a batch leaves existing and rejected listings in place. Weirdbin sizes its scheduled imports to stay within 95% of the account's daily D1 read and write limits, counting usage from other projects. For manual imports, check shared headroom and the row counts Wrangler reports before loading each subsequent batch.
 
 ## License
 
