@@ -1,8 +1,12 @@
-# Weirdbin
+<p align="center">
+  <a href="https://weirdbin.squeakyfiddlepro.me">
+    <img src="docs/weirdbin.webp" width="100%" alt="Weirdbin homepage with the search box and Rummage tag" />
+  </a>
+</p>
 
 Search for old memes, forgotten browser games, fan shrines, and serious work on ridiculous subjects.
 
-[Open Weirdbin](https://weirdbin.squeakyfiddlepro.me/) or try [Bing Chilling](https://weirdbin.squeakyfiddlepro.me/search?q=bing+chilling), [Smurf Cat](https://weirdbin.squeakyfiddlepro.me/search?q=smurf+cat), and [penguin](https://weirdbin.squeakyfiddlepro.me/search?q=penguin).
+[Open Weirdbin](https://weirdbin.squeakyfiddlepro.me) or try [Bing Chilling](https://weirdbin.squeakyfiddlepro.me/search?q=bing+chilling), [Smurf Cat](https://weirdbin.squeakyfiddlepro.me/search?q=smurf+cat), and [penguin](https://weirdbin.squeakyfiddlepro.me/search?q=penguin).
 
 ## How it works
 
