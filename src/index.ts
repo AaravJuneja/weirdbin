@@ -58,6 +58,10 @@ function searchOptions(c: AppContext): Pick<SearchView, "query" | "from" | "to" 
   return { query: rawQuery.trim(), from, to, page, hideLabeled: hideLabeled(c) };
 }
 
+function find(c: AppContext, options: NonNullable<ReturnType<typeof searchOptions>>) {
+  return searchCatalog(c.env, options.query, { ...options, ...visibility(c) }, { url: c.req.url, ctx: c.executionCtx });
+}
+
 app.use("*", async (c, next) => {
   const previewOrigins = PREVIEW_ASSET_ORIGINS.join(" ");
   c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${previewOrigins}; media-src ${previewOrigins}; frame-src ${PREVIEW_FRAME_ORIGIN}; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
@@ -99,7 +103,7 @@ app.get("/search", async (c) => {
   const options = searchOptions(c);
   if (!options) return c.html(ErrorPage({ status: 400, hideLabeled: hideLabeled(c) }), 400);
 
-  const result = await searchCatalog(c.env, options.query, { ...options, ...visibility(c) });
+  const result = await find(c, options);
   return c.html(SearchPage({ ...options, ...result, pageSize: PAGE_SIZE }));
 });
 
@@ -107,7 +111,7 @@ app.get("/api/search", async (c) => {
   const options = searchOptions(c);
   if (!options) return c.json({ error: "Invalid query, year range, or page." }, 400);
 
-  const result = await searchCatalog(c.env, options.query, { ...options, ...visibility(c) });
+  const result = await find(c, options);
   return c.json({ ...options, ...result, pageSize: PAGE_SIZE });
 });
 

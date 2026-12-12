@@ -45,6 +45,7 @@ export interface CatalogBindings {
 }
 
 type SearchOptions = Visibility & { from?: number; to?: number; page: number };
+type SearchCache = { url: string; ctx: Pick<ExecutionContext, "waitUntil"> };
 
 function bulkCatalog({ TURSO_URL: url, TURSO_AUTH_TOKEN: authToken }: CatalogBindings) {
   if (!url || !authToken) return null;
@@ -222,16 +223,33 @@ function searchQueries<RunResult>(
   ] as const;
 }
 
-async function keyHashes(values: string[]) {
-  const encoder = new TextEncoder();
-  return JSON.stringify(await Promise.all(values.map(async (value) => {
-    const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
-    return btoa(String.fromCharCode(...new Uint8Array(digest)));
-  })));
+const encoder = new TextEncoder();
+
+async function fingerprint(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+
+async function cachedBulkSearch<T>(request: SearchCache | undefined, keyParts: unknown[], load: () => Promise<T>) {
+  if (!request) return load();
+
+  const key = await fingerprint(JSON.stringify(keyParts));
+  const url = new URL(`/_cache/bulk-search/${encodeURIComponent(key)}`, request.url);
+  const cache = await caches.open("weirdbin-bulk-search-v1").catch(() => undefined);
+  const cached = await cache?.match(url.href).then((hit) => hit?.json<T>()).catch(() => undefined);
+  if (cached !== undefined) return cached;
+
+  const page = await load();
+  if (cache) {
+    request.ctx.waitUntil(cache.put(url.href, Response.json(page, {
+      headers: { "Cache-Control": "public, max-age=300" },
+    })).catch(() => {}));
+  }
+  return page;
 }
 
 export async function searchCatalog(
-  env: CatalogBindings, query: string, options: SearchOptions,
+  env: CatalogBindings, query: string, options: SearchOptions, cache?: SearchCache,
 ): Promise<{ results: Result[]; total: number }> {
   const match = matchExpression(query);
   if (!match) return { results: [], total: 0 };
@@ -242,23 +260,29 @@ export async function searchCatalog(
   if (bulk) {
     const [totals, curated, overrides] = await db.batch([
       ...searchQueries(db, match, options, PAGE_SIZE, offset, sql`${items.collection} IS NULL`),
-      db.select({ id: items.id, url: items.url }).from(items).where(bulkOverridePredicate(items)),
+      db.select({ id: items.id, url: items.url }).from(items).where(bulkOverridePredicate(items)).orderBy(asc(items.id)),
     ]);
     const curatedTotal = totals[0].total;
-    // IDs and URLs from D1 can be private. Send only fingerprints to the public snapshot.
-    const [ids, urls] = await Promise.all([
-      keyHashes(overrides.map(({ id }) => id)),
-      keyHashes(overrides.map(({ url }) => url)),
-    ]);
-    const [countBulk, pageBulk] = searchQueries(bulk, match, options,
-      PAGE_SIZE - curated.length, Math.max(0, offset - curatedTotal),
-      sql`id_hash NOT IN (SELECT value FROM json_each(${ids})) AND url_hash NOT IN (SELECT value FROM json_each(${urls}))`,
-    );
+    const bulkLimit = PAGE_SIZE - curated.length;
+    const bulkOffset = Math.max(0, offset - curatedTotal);
+    // Every cached page is tied to the current D1 exclusions, filters, and snapshot.
+    const key = [env.TURSO_URL, match, options.from, options.to, options.hideLabeled, options.hideFlashing,
+      bulkLimit, bulkOffset, overrides];
     try {
-      const [totals, imported] = curated.length === PAGE_SIZE
-        ? [await countBulk, []]
-        : await bulk.batch([countBulk, pageBulk]);
-      return { total: curatedTotal + totals[0].total, results: diversify([...curated, ...imported]).map(toResult) };
+      const imported = await cachedBulkSearch(cache, key, async () => {
+        // D1 IDs and URLs can be private. Send only fingerprints to the public snapshot.
+        const [ids, urls] = await Promise.all([
+          Promise.all(overrides.map(({ id }) => fingerprint(id))),
+          Promise.all(overrides.map(({ url }) => fingerprint(url))),
+        ]);
+        const [countBulk, pageBulk] = searchQueries(bulk, match, options, bulkLimit, bulkOffset,
+          sql`id_hash NOT IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
+            AND url_hash NOT IN (SELECT value FROM json_each(${JSON.stringify(urls)}))`,
+        );
+        const [totals, rows] = bulkLimit === 0 ? [await countBulk, []] : await bulk.batch([countBulk, pageBulk]);
+        return { total: totals[0].total, rows };
+      });
+      return { total: curatedTotal + imported.total, results: diversify([...curated, ...imported.rows]).map(toResult) };
     } catch {
       console.warn("Bulk catalog search unavailable; using D1");
     }

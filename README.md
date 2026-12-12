@@ -62,7 +62,7 @@ bun x wrangler d1 migrations apply weirdbin --remote --env production
 bun x wrangler deploy --env production
 ```
 
-To enable the bulk snapshot, set `TURSO_URL` and `TURSO_AUTH_TOKEN` as Worker secrets. Use the HTTPS version of the database connection URL and a database-scoped token from `turso db tokens create NAME --read-only`. With no Turso configuration, or when Turso is unavailable, search and item links use the D1 catalog. For a full rollback, use `bun x wrangler rollback VERSION --env production` with the previous deployment's version ID.
+To enable the bulk snapshot, set `TURSO_URL` and `TURSO_AUTH_TOKEN` as Worker secrets. Use the HTTPS version of the database connection URL and a database-scoped token from `turso db tokens create NAME --read-only`. Bulk search pages are cached for five minutes, keyed by the snapshot, search filters, flashing preference, and current D1 exclusions. When a Turso lookup fails or Turso is unconfigured, the Worker uses D1. For a full rollback, use `bun x wrangler rollback VERSION --env production` with the previous deployment's version ID.
 
 ## Collection imports
 

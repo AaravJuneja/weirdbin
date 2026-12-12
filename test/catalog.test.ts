@@ -1,7 +1,9 @@
+import * as libsql from "@libsql/client/web";
 import { env, exports } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
+import { applyD1Migrations, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import type { D1Migration } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { searchCatalog } from "../src/db/catalog";
 import type { SearchView } from "../src/types";
 
 declare global {
@@ -116,6 +118,51 @@ describe("search and publication", () => {
     expect((await search("penguin")).results.map(({ id }) => id)).toEqual(["individual", "variant"]);
     expect((await page("/i/variant")).status).toBe(200);
     expect((await page("/rummage")).headers.get("location")).toBe("/i/individual");
+  });
+
+  it("reuses successful bulk pages without bypassing flashing choices or new D1 removals", async () => {
+    function resultSet(...rows: libsql.Value[][]): libsql.ResultSet {
+      return {
+        columns: [], columnTypes: [], rowsAffected: 0, lastInsertRowid: undefined, toJSON: () => rows,
+        rows: rows.map(row => ({ length: row.length, ...Object.fromEntries(row.map((value, index) => [index, value])) })),
+      };
+    }
+
+    const id = "snapshot-bird";
+    const url = "https://bird.example/";
+    const client = libsql.createClient({ url: "https://bulk.example" });
+    const batch = vi.spyOn(client, "batch").mockResolvedValueOnce([
+      resultSet([1]),
+      resultSet([id, url, "bird.example", "Penguin", null, null, "", null, 2000, "other", '["flashing"]', "[]", null,
+        null, "live", -1, 1]),
+    ]).mockResolvedValue([resultSet([0]), resultSet()]);
+    const open = vi.spyOn(libsql, "createClient").mockReturnValue(client);
+    const bindings = { DB: env.DB, TURSO_URL: "https://bulk.example", TURSO_AUTH_TOKEN: "fixture" };
+
+    async function find(hideFlashing = false) {
+      const ctx = createExecutionContext();
+      const page = await searchCatalog(bindings, "penguin", { hideFlashing, hideLabeled: false, page: 1 }, {
+        ctx, url: "https://weirdbin.test/api/search",
+      });
+      await waitOnExecutionContext(ctx);
+      return page;
+    }
+
+    try {
+      expect((await find()).results.map(row => row.id)).toEqual([id]);
+      expect((await find()).results.map(row => row.id)).toEqual([id]);
+      expect(batch).toHaveBeenCalledTimes(1);
+      expect(await find(true)).toEqual({ total: 0, results: [] });
+      expect(batch).toHaveBeenCalledTimes(2);
+
+      await addItem(id, "Penguin", { pending: true, url });
+      await env.DB.prepare("UPDATE items SET status = 'rejected' WHERE id = ?").bind(id).run();
+      expect(await find()).toEqual({ total: 0, results: [] });
+      expect(batch).toHaveBeenCalledTimes(3);
+    } finally {
+      open.mockRestore();
+      client.close();
+    }
   });
 });
 
