@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://weirdbin.squeakyfiddlepro.me">
-    <img src="docs/weirdbin.webp" width="100%" alt="Weirdbin homepage with the search box and Rummage tag" />
+    <img src="docs/weirdbin.webp" width="100%" alt="Dark-mode Weirdbin homepage with search suggestions, Rummage, and the Progress link" />
   </a>
 </p>
 
