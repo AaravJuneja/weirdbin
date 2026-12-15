@@ -34,14 +34,14 @@ function page(path: string, flashing = "off") {
 async function addItem(
   id: string,
   title: string,
-  options: { pending?: boolean; labels?: string[]; body?: string; year?: number; archive?: string; image?: string; url?: string } = {},
+  options: { pending?: boolean; labels?: string[]; body?: string; year?: number; archive?: string; image?: string; url?: string; domain?: string } = {},
 ) {
   await env.DB.prepare(`INSERT INTO items (
     id, url, domain, title, year, body, source_kind, labels, evidence, status, reviewed_at, archive_url, link_status,
     preview_image_url
   ) VALUES (?, ?, ?, ?, ?, ?, 'project', ?, ?, ?, ?, ?, ?, ?)`)
     .bind(
-      id, options.url ?? `https://${id}.example/`, `${id}.example`, `Fixture: ${title}`,
+      id, options.url ?? `https://${id}.example/`, options.domain ?? `${id}.example`, `Fixture: ${title}`,
       options.year ?? null, options.body ?? "", JSON.stringify(options.labels ?? []),
       options.pending ? "[]" : JSON.stringify([{ kind: "known-author", detail: "Test fixture evidence" }]),
       options.pending ? "pending" : "published", options.pending ? null : "2026-12-11",
@@ -178,6 +178,22 @@ describe("outbound navigation", () => {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("/i/second?hide=labeled");
     expect((await page("/i/labeled?hide=labeled")).status).toBe(404);
+    await env.DB.prepare("UPDATE items SET status = 'rejected' WHERE id = 'second'").run();
+    const only = await page("/rummage?hide=labeled&exclude=first");
+    expect(only.headers.get("location")).toBe("/i/first?hide=labeled");
+  });
+
+  it("does not give a domain with one find the same odds as a domain with many finds", async () => {
+    await addItem("singleton", "Only find on its site");
+    for (let index = 0; index < 24; index++) {
+      await addItem(`shared-${index}`, "Find on a larger site", { domain: "shared.example" });
+    }
+
+    const draws = await Promise.all(Array.from({ length: 96 }, () => page("/rummage")));
+    expect(draws.every(response => response.status === 303)).toBe(true);
+    const singletons = draws.filter(response => response.headers.get("location") === "/i/singleton");
+    // The old query made the singleton half the draw. It now has one of 25 slots.
+    expect(singletons.length).toBeLessThan(27);
   });
 
   it("skips per-find confirmations and applies the flashing preference across routes", async () => {

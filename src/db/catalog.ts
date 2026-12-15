@@ -356,12 +356,8 @@ export async function getItem(env: CatalogBindings, id: string, visibility: Visi
 }
 
 export async function rummage(binding: D1Database, visibility: Visibility, exclude: string): Promise<string | null> {
-  const eligible = sql`${visible(visibility)} AND ${items.collection} IS NULL AND ${items.id} <> ${exclude}`;
-  const row = await drizzle(binding).get<{ id: string }>(sql`WITH chosen_domain AS MATERIALIZED (
-      SELECT ${items.domain} FROM ${items} WHERE ${eligible}
-      GROUP BY ${items.domain} ORDER BY random() LIMIT 1
-    )
-    SELECT ${items.id} FROM chosen_domain d JOIN ${items} ON ${items.domain} = d.domain
-    WHERE ${eligible} ORDER BY random() LIMIT 1`);
+  const row = await drizzle(binding).select({ id: items.id }).from(items)
+    .where(and(visible(visibility), sql`${items.collection} IS NULL`))
+    .orderBy(sql`${items.id} = ${exclude}`, sql`random()`).limit(1).get();
   return row?.id ?? null;
 }

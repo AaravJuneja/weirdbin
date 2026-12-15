@@ -11,7 +11,7 @@ Search for old memes, forgotten browser games, fan shrines, and serious work on 
 ## How it works
 
 - **Search** puts individual listings first, followed by matches from bulk collections. Titles and tags count more than page text. Result cards lead with a still, a short excerpt, or the title.
-- **Rummage** picks a domain at random, then picks an individual find from that domain. A large collection can't take over the draw.
+- **Rummage** gives every visible individual find the same chance. **Rummage again** skips the current find when another is available.
 - **Sources** on each published find link to public references. If the original is gone, **Open the archived copy** takes you to the saved page.
 - **Report** on a card or item page lets readers flag a mistaken listing, missing or incorrect preview, duplicate, or suspected AI-generated find. Reports go into a private review queue.
 

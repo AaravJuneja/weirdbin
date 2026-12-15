@@ -125,8 +125,7 @@ app.get("/api/search", async (c) => {
 app.get("/rummage", async (c) => {
   const view = visibility(c);
   const hide = view.hideLabeled;
-  const exclude = c.req.query("exclude") ?? "";
-  const id = await rummage(c.env.DB, view, exclude) ?? (exclude ? await rummage(c.env.DB, view, "") : null);
+  const id = await rummage(c.env.DB, view, c.req.query("exclude") ?? "");
   if (!id) return c.html(SearchPage({
     query: "", hideLabeled: hide, results: [], total: 0, page: 1, pageSize: PAGE_SIZE, rummageEmpty: true,
   }));
