@@ -8,7 +8,8 @@ import { goHref, rummageHref } from "../urls";
 
 export function ItemPage({ result, hideLabeled }: { result: Result; hideLabeled: boolean }) {
   return (
-    <Layout title={result.title} description={result.curatorNote ?? undefined} hideLabeled={hideLabeled} playablePreviews={!!result.previewPlayback}>
+    <Layout title={result.title} description={result.curatorNote ?? undefined} hideLabeled={hideLabeled}
+      hasPreviews={!!(result.previewImageUrl || result.previewPlayback)}>
       <article class="find find-page">
         <PriceTag result={result} size="large" />
         <div class="find-body">

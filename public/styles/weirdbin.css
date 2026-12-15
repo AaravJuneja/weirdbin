@@ -542,6 +542,11 @@ body:has(.cards) {
   object-position: top center;
 }
 
+.card-frame > .preview-fallback,
+.card-frame .card-panel {
+  height: 100%;
+}
+
 .preview-player {
   position: relative;
 }

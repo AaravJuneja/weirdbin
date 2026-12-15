@@ -218,13 +218,29 @@ describe("outbound navigation", () => {
     ]);
   });
 
+  it("shows the matching Meme Generator variant without exposing labeled images", async () => {
+    await addItem("meme-generator-12345", "Penguin macro", { url: "https://memegenerator.net/i/12345" });
+    await addItem("mismatched", "Penguin macro", { url: "https://memegenerator.net/i/67890" });
+    await addItem("meme-generator-67891", "Penguin macro", { url: "https://memegenerator.net/i/67891", labels: ["shock"] });
+
+    const { results } = await search("penguin");
+    expect(results.map(({ previewImageUrl }) => previewImageUrl)).toEqual([
+      "https://memegenerator.net/i/12345.jpg", null, null,
+    ]);
+    const item = await page("/i/meme-generator-12345");
+    expect(item.headers.get("Content-Security-Policy")).toContain("https://memegenerator.net");
+    expect(await item.text()).toContain('src="https://memegenerator.net/i/12345.jpg"');
+  });
+
   it("renders playable previews from supported sources and keeps media behind content labels", async () => {
     const giphy = "https://media.giphy.com/media/148ujdR19pIXWU/giphy.mp4";
     const gif = "https://i.kym-cdn.com/example/preview.gif";
     const youtube = "https://www.youtube-nocookie.com/embed/AWOyEIuVzzQ";
     await addItem("giphy", "Penguin preview", { url: "https://giphy.com/gifs/148ujdR19pIXWU" });
+    await addItem("giphy-article", "Penguin preview", { image: "https://giphy.com/gifs/penguin-148ujdR19pIXWU" });
     await addItem("gif", "Penguin preview", { image: gif });
     await addItem("youtube", "Penguin preview", { url: "https://www.youtube.com/watch?v=AWOyEIuVzzQ" });
+    await addItem("article", "Penguin preview", { image: "https://youtu.be/AWOyEIuVzzQ" });
     await addItem("adult", "Penguin preview", { labels: ["adult"], url: "https://giphy.com/gifs/separate" });
     await addItem("flashing", "Penguin preview", { labels: ["flashing"], url: "https://media.giphy.com/media/flashing/preview.webm" });
     await addItem("unsupported-video", "Penguin preview", { url: "https://unsupported.example/preview.mp4" });
@@ -233,8 +249,10 @@ describe("outbound navigation", () => {
     const playable = Object.fromEntries(results.map(result => [result.id, result.previewPlayback]));
     expect(playable).toEqual({
       giphy: { kind: "video", url: giphy },
+      "giphy-article": { kind: "video", url: giphy },
       gif: { kind: "gif", url: gif },
       youtube: { kind: "embed", url: expect.stringContaining(youtube) },
+      article: { kind: "embed", url: expect.stringContaining(youtube) },
       adult: null,
       "unsupported-video": null,
     });

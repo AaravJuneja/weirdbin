@@ -11,7 +11,10 @@ export function Preview({ result, className, children }: { result: Result; class
       data-preview-src={previewPlayback?.url}
       data-preview-title={previewPlayback?.kind === "embed" ? result.title : undefined}
     >
-      {previewImageUrl ? <img src={previewImageUrl} alt="" loading="lazy" decoding="async" /> : children}
+      {previewImageUrl ? <>
+        <img class="preview-poster" src={previewImageUrl} alt="" loading="lazy" decoding="async" />
+        {children ? <div class="preview-fallback" hidden>{children}</div> : null}
+      </> : children}
       {previewPlayback ? <button class="preview-toggle" type="button" hidden>Play preview</button> : null}
     </div>
   );

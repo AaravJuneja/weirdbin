@@ -14,7 +14,7 @@ interface LayoutProps {
   headerSearch?: boolean;
   q?: string;
   noindex?: boolean;
-  playablePreviews?: boolean;
+  hasPreviews?: boolean;
   children: Child;
 }
 
@@ -42,7 +42,7 @@ export function Layout(props: LayoutProps) {
           <link rel="preload" href="/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin="" />
           <link rel="preload" href="/fonts/shantell-sans-latin.woff2" as="font" type="font/woff2" crossorigin="" />
           <link rel="stylesheet" href="/styles/weirdbin.css" />
-          {props.playablePreviews ? <script src="/scripts/previews.js" defer /> : null}
+          {props.hasPreviews ? <script src="/scripts/previews.js" defer /> : null}
         </head>
         <body class={home ? "page-home" : undefined}>
           {!home ? (

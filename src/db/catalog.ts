@@ -29,7 +29,12 @@ export const PREVIEW_ASSET_ORIGINS = [
   "https://wiki.ytmnd.com",
   "https://media.giphy.com",
   "https://cdn.meme.am",
+  "https://memegenerator.net",
   "https://infinity.unstable.life",
+  "https://rotatingsandwiches.com",
+  "https://content.ytmnd.net",
+  "https://live-production.wcms.abc-cdn.net.au",
+  "https://www.nyan.cat",
 ];
 export const PREVIEW_FRAME_ORIGIN = "https://www.youtube-nocookie.com";
 
@@ -96,6 +101,24 @@ function publicUrl(value: string): string | null {
   return null;
 }
 
+function youtubeId(source: URL | null): string | undefined {
+  if (!source) return;
+  let id: string | undefined;
+  if (["https://www.youtube.com", "https://youtube.com", "https://m.youtube.com"].includes(source.origin)) {
+    id = source.pathname === "/watch" ? source.searchParams.get("v") ?? undefined
+      : /^\/(?:shorts|embed)\/([^/]+)\/?$/.exec(source.pathname)?.[1];
+  } else if (source.origin === "https://youtu.be") {
+    id = /^\/([^/]+)\/?$/.exec(source.pathname)?.[1];
+  }
+  return id && /^[\w-]{11}$/.test(id) ? id : undefined;
+}
+
+function giphyId(source: URL | null): string | undefined {
+  if (source?.origin === "https://giphy.com" || source?.origin === "https://www.giphy.com") {
+    return /^\/gifs\/(?:[\w-]+-)?([a-z\d]+)\/?$/i.exec(source.pathname)?.[1];
+  }
+}
+
 function getPreview(row: ItemRow, destination: string | null): Pick<Result, "previewImageUrl" | "previewPlayback"> {
   if (row.labels.includes("adult") || row.labels.includes("shock")) {
     return { previewImageUrl: null, previewPlayback: null };
@@ -113,28 +136,25 @@ function getPreview(row: ItemRow, destination: string | null): Pick<Result, "pre
       previewPlayback ??= { kind: "video", url: url.href };
     } else if (/\.gif$/i.test(url.pathname) && !/(?:_s|_still)\.gif$/i.test(url.pathname)) {
       previewPlayback ??= { kind: "gif", url: url.href };
-    } else if (url === image) {
-      previewImageUrl = url.href;
+    } else if (url === image || /\.(?:avif|gif|jpe?g|png|webp)$/i.test(url.pathname)) {
+      previewImageUrl ??= url.href;
     }
   }
 
-  if (source?.origin === "https://giphy.com" || source?.origin === "https://www.giphy.com") {
-    const id = /^\/gifs\/(?:[\w-]+-)?([a-z\d]+)\/?$/i.exec(source.pathname)?.[1];
-    if (id) {
-      const base = `https://media.giphy.com/media/${id}`;
-      previewImageUrl ??= `${base}/giphy_s.gif`;
-      previewPlayback = { kind: "video", url: `${base}/giphy.mp4` };
-    }
+  if (source?.origin === "https://memegenerator.net" && /^\/i\/\d+$/.test(source.pathname) &&
+    row.id === `meme-generator-${source.pathname.slice(3)}`) {
+    previewImageUrl ??= `${source.origin}${source.pathname}.jpg`;
   }
 
-  let videoId: string | undefined;
-  if (source && ["https://www.youtube.com", "https://youtube.com", "https://m.youtube.com"].includes(source.origin)) {
-    videoId = source.pathname === "/watch" ? source.searchParams.get("v") ?? undefined
-      : /^\/(?:shorts|embed)\/([^/]+)\/?$/.exec(source.pathname)?.[1];
-  } else if (source?.origin === "https://youtu.be") {
-    videoId = /^\/([^/]+)\/?$/.exec(source.pathname)?.[1];
+  const gifId = giphyId(image) ?? giphyId(source);
+  if (gifId) {
+    const base = `https://media.giphy.com/media/${gifId}`;
+    previewImageUrl ??= `${base}/giphy_s.gif`;
+    previewPlayback = { kind: "video", url: `${base}/giphy.mp4` };
   }
-  if (videoId && /^[\w-]{11}$/.test(videoId)) {
+
+  const videoId = youtubeId(image) ?? youtubeId(source);
+  if (videoId) {
     previewImageUrl ??= `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
     previewPlayback ??= {
       kind: "embed", url: `${PREVIEW_FRAME_ORIGIN}/embed/${videoId}?autoplay=1&mute=1&end=15&playsinline=1`,

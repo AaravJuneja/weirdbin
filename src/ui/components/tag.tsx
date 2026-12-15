@@ -51,11 +51,12 @@ const PANEL_TONES: Record<ReturnType<typeof tiltClass>, string> = {
 
 /** The find's own words fill the card when there is no preview image. */
 function CardArt({ result, panelText }: { result: Result; panelText: string | null }) {
-  const frame = result.previewImageUrl ? "card-frame" : `card-frame card-panel ${PANEL_TONES[tiltClass(result.id)]}`;
   return (
     <div class="card-art">
-      <Preview result={result} className={frame}>
-        {panelText ? <p class="card-panel-text">{panelText}</p> : <p class="card-panel-text card-panel-title">{result.title}</p>}
+      <Preview result={result} className="card-frame">
+        <div class={`card-panel ${PANEL_TONES[tiltClass(result.id)]}`}>
+          {panelText ? <p class="card-panel-text">{panelText}</p> : <p class="card-panel-text card-panel-title">{result.title}</p>}
+        </div>
       </Preview>
       <Labels labels={result.labels} />
     </div>
@@ -65,9 +66,8 @@ function CardArt({ result, panelText }: { result: Result; panelText: string | nu
 /** One find in a grid of results. */
 export function Tag({ result, hideLabeled }: { result: Result; hideLabeled: boolean }) {
   const href = goHref(result.id, hideLabeled);
-  const image = result.previewImageUrl;
-  const panelText = image ? null : (result.previewText ?? result.curatorNote);
-  const note = result.curatorNote && result.curatorNote !== panelText ? result.curatorNote : null;
+  const panelText = result.previewText ?? (result.previewImageUrl ? null : result.curatorNote);
+  const note = result.curatorNote !== panelText ? result.curatorNote : null;
 
   return (
     <article class="card">

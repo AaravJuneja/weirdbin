@@ -4,6 +4,19 @@ const observer = new IntersectionObserver(entries => {
   for (const entry of entries) previews.get(entry.target)(entry.intersectionRatio >= 0.5);
 }, { threshold: 0.5 });
 
+for (const poster of document.querySelectorAll(".preview-poster")) {
+  function showFallback() {
+    const preview = poster.parentElement;
+    const fallback = preview.querySelector(".preview-fallback");
+    poster.remove();
+    if (fallback) fallback.hidden = false;
+    else if (!preview.hasAttribute("data-preview-src")) preview.remove();
+  }
+
+  if (poster.complete && poster.naturalWidth === 0) showFallback();
+  else poster.addEventListener("error", showFallback, { once: true });
+}
+
 for (const preview of document.querySelectorAll("[data-preview-src]")) {
   const { previewKind, previewSrc, previewTitle } = preview.dataset;
   const button = preview.querySelector(".preview-toggle");
