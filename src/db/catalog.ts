@@ -122,7 +122,7 @@ function giphyId(source: URL | null): string | undefined {
 type PreviewItem = Pick<ItemRow, "id" | "labels" | "linkStatus" | "previewImageUrl" | "url">;
 
 export function getPreview(row: PreviewItem, destination = publicUrl(row.url)): Pick<Result, "previewImageUrl" | "previewPlayback"> {
-  if (row.labels.includes("adult") || row.labels.includes("shock")) {
+  if (row.labels.includes("shock")) {
     return { previewImageUrl: null, previewPlayback: null };
   }
 

@@ -70,7 +70,7 @@ def entry(collection, key, title, url, kind, citation, detail, *, context="", ta
         f"{collection}-{key}", url, urlsplit(url).hostname.removeprefix("www."), title,
         year, kind, json.dumps(labels), tags, json.dumps(evidence, ensure_ascii=False),
         archive, "archived-only" if archive == url else "live",
-        preview if not labels else None, collection, "published",
+        preview if not {"shock", "flashing"}.intersection(labels) else None, collection, "published",
     )
 
 

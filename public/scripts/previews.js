@@ -1,12 +1,14 @@
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const previews = new Map();
 const observer = new IntersectionObserver(entries => {
-  for (const entry of entries) previews.get(entry.target)(entry.intersectionRatio >= 0.5);
+  for (const entry of entries) previews.get(entry.target)?.(entry.intersectionRatio >= 0.5);
 }, { threshold: 0.5 });
 
-for (const poster of document.querySelectorAll(".preview-poster")) {
+function initPoster(preview) {
+  const poster = preview.querySelector(".preview-poster");
+  if (!poster) return;
+
   function showFallback() {
-    const preview = poster.parentElement;
     const fallback = preview.querySelector(".preview-fallback");
     poster.remove();
     if (fallback) fallback.hidden = false;
@@ -17,8 +19,10 @@ for (const poster of document.querySelectorAll(".preview-poster")) {
   else poster.addEventListener("error", showFallback, { once: true });
 }
 
-for (const preview of document.querySelectorAll("[data-preview-src]")) {
+function initPlayback(preview) {
   const { previewKind, previewSrc, previewTitle } = preview.dataset;
+  if (!previewSrc) return;
+
   const button = preview.querySelector(".preview-toggle");
   let media;
   let requested = false;
@@ -99,6 +103,42 @@ for (const preview of document.querySelectorAll("[data-preview-src]")) {
     previews.set(preview, sync);
     observer.observe(preview);
   }
+
+  return () => {
+    observer.unobserve(preview);
+    previews.delete(preview);
+    stop();
+  };
+}
+
+for (const preview of document.querySelectorAll("[data-preview]")) {
+  initPoster(preview);
+  initPlayback(preview);
+}
+
+for (const disclosure of document.querySelectorAll(".preview-disclosure")) {
+  const summary = disclosure.querySelector("summary");
+  const template = disclosure.querySelector("template");
+  let preview;
+  let stopPlayback;
+
+  function togglePreview() {
+    summary.textContent = disclosure.open ? "Hide adult preview" : "Show adult preview";
+    if (disclosure.open && !preview) {
+      preview = template.content.firstElementChild.cloneNode(true);
+      disclosure.append(preview);
+      initPoster(preview);
+      stopPlayback = initPlayback(preview);
+    } else if (!disclosure.open && preview) {
+      stopPlayback?.();
+      preview.remove();
+      preview = undefined;
+      stopPlayback = undefined;
+    }
+  }
+
+  disclosure.addEventListener("toggle", togglePreview);
+  togglePreview();
 }
 
 function syncPreviews() {

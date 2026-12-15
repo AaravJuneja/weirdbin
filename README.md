@@ -15,7 +15,7 @@ Search for old memes, forgotten browser games, fan shrines, and serious work on 
 - **Sources** on each published find link to public references. If the original is gone, **Open the archived copy** takes you to the saved page.
 - **Report** on a card or item page lets readers flag a mistaken listing, missing or incorrect preview, duplicate, or suspected AI-generated find. Reports go into a private review queue.
 
-GIFs and muted video previews play when visible, unless your device requests reduced motion. YouTube previews play inline when you select **Play preview**.
+GIFs and muted video previews play when visible, unless your device requests reduced motion. YouTube previews play inline when you select **Play preview**. Adult previews load only after you select **Show adult preview**.
 
 Weirdbin asks about flashing images on your first visit and remembers your choice. Change it any time in [About](https://weirdbin.squeakyfiddlepro.me/about). The search filter can hide all labeled finds.
 

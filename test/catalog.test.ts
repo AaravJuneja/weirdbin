@@ -233,7 +233,7 @@ describe("outbound navigation", () => {
     expect(await item.text()).toContain('src="https://memegenerator.net/i/12345.jpg"');
   });
 
-  it("renders playable previews from supported sources and keeps media behind content labels", async () => {
+  it("renders playable previews from supported sources and loads adult previews on request", async () => {
     const giphy = "https://media.giphy.com/media/148ujdR19pIXWU/giphy.mp4";
     const gif = "https://i.kym-cdn.com/example/preview.gif";
     const youtube = "https://www.youtube-nocookie.com/embed/AWOyEIuVzzQ";
@@ -243,6 +243,7 @@ describe("outbound navigation", () => {
     await addItem("youtube", "Penguin preview", { url: "https://www.youtube.com/watch?v=AWOyEIuVzzQ" });
     await addItem("article", "Penguin preview", { image: "https://youtu.be/AWOyEIuVzzQ" });
     await addItem("adult", "Penguin preview", { labels: ["adult"], url: "https://giphy.com/gifs/separate" });
+    await addItem("adult-shock", "Penguin preview", { labels: ["adult", "shock"], url: "https://giphy.com/gifs/hidden" });
     await addItem("flashing", "Penguin preview", { labels: ["flashing"], url: "https://media.giphy.com/media/flashing/preview.webm" });
     await addItem("unsupported-video", "Penguin preview", { url: "https://unsupported.example/preview.mp4" });
 
@@ -254,16 +255,22 @@ describe("outbound navigation", () => {
       gif: { kind: "gif", url: gif },
       youtube: { kind: "embed", url: expect.stringContaining(youtube) },
       article: { kind: "embed", url: expect.stringContaining(youtube) },
-      adult: null,
+      adult: { kind: "video", url: "https://media.giphy.com/media/separate/giphy.mp4" },
+      "adult-shock": null,
       "unsupported-video": null,
     });
     const cards = await page("/search?q=penguin");
     expect(cards.headers.get("Content-Security-Policy")).toContain("frame-src https://www.youtube-nocookie.com");
-    expect(await cards.text()).toContain('data-preview-kind="video"');
+    const searchHtml = await cards.text();
+    expect(searchHtml).toContain('data-preview-kind="video"');
+    const adultPreview = /<details class="preview-disclosure"><summary>Show adult preview<\/summary><template>.*?src="https:\/\/media\.giphy\.com\/media\/separate\/giphy_s\.gif".*?<\/template>/s;
+    expect(searchHtml).toMatch(adultPreview);
     expect(await (await page("/i/youtube")).text()).toContain('data-preview-kind="embed"');
     expect(await (await page("/i/flashing", "on")).text()).toContain('data-preview-kind="video"');
     expect((await page("/i/flashing")).status).toBe(404);
-    expect(await (await page("/i/adult")).text()).not.toContain("data-preview-src");
+    expect(await (await page("/i/adult")).text()).toMatch(adultPreview);
+    expect((await page("/i/adult?hide=labeled")).status).toBe(404);
+    expect(await (await page("/i/adult-shock")).text()).not.toContain("Show adult preview");
   });
 });
 

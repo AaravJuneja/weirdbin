@@ -4,9 +4,11 @@ import type { Result } from "../../types";
 export function Preview({ result, className, children }: { result: Result; className: string; children?: Child }) {
   const { previewImageUrl, previewPlayback } = result;
 
-  return (
+  const hasMedia = !!(previewImageUrl || previewPlayback);
+  const frame = (
     <div
       class={previewPlayback ? `${className} preview-player` : className}
+      data-preview={hasMedia ? "" : undefined}
       data-preview-kind={previewPlayback?.kind}
       data-preview-src={previewPlayback?.url}
       data-preview-title={previewPlayback?.kind === "embed" ? result.title : undefined}
@@ -17,5 +19,15 @@ export function Preview({ result, className, children }: { result: Result; class
       </> : children}
       {previewPlayback ? <button class="preview-toggle" type="button" hidden>Play preview</button> : null}
     </div>
+  );
+
+  if (!hasMedia || !result.labels.includes("adult")) return frame;
+
+  return (
+    <details class="preview-disclosure">
+      <summary>Show adult preview</summary>
+      <template>{frame}</template>
+      <noscript>Enable JavaScript to load this preview.</noscript>
+    </details>
   );
 }

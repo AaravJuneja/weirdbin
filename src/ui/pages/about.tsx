@@ -23,6 +23,7 @@ export function AboutPage({ hideLabeled = false }: { hideLabeled?: boolean } = {
           <a href={hideLabeled ? `${flashingHref}?hide=labeled` : flashingHref}>change your flashing images preference</a>.
         </p>
         <LabelExplanations labels={ALL_LABELS} />
+        <p>Adult previews load only when you select <strong>Show adult preview</strong>.</p>
 
         <h2>Catalog progress</h2>
         <p><a href={progressHref(hideLabeled)}>See source coverage and preview checks</a>. Use Report on any find to flag a problem for review.</p>
