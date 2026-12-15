@@ -518,6 +518,7 @@ body:has(.cards) {
 
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
 }
 
@@ -528,6 +529,7 @@ body:has(.cards) {
 
 .card-frame {
   display: block;
+  max-width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 2px solid var(--ink);
@@ -1253,6 +1255,7 @@ body:has(.cards) {
   }
 
   .card:has(iframe) > .card-art {
+    grid-column: 1 / -1;
     grid-row: auto;
     margin-bottom: 0.875rem;
   }
