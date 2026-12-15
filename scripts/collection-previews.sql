@@ -86,7 +86,8 @@ WITH verified(id, source, image) AS (VALUES
   ('kym-257c793c19212fe91f02abb6', '1700s-sea-shanties', '000/033/429/cover2.jpg'),
   ('kym-98676f41e8c6d66796d79f08', 'astronomia', '000/033/347/Tony_Igy_-_Astronomia_(Official_Video)_0-59_screenshot.png'),
   ('kym-506ea74b2807bf5ef6ceb945', 'waffle-house-index', '000/033/325/waffle.jpg'),
-  ('kym-5827d8b677972a2621c128e8', 'zipper', '000/033/433/zipper-t-bunny-animal-crossing-ftr_1xmna2834w3ly1ec6wv69n3iwd.jpg')
+  ('kym-5827d8b677972a2621c128e8', 'zipper', '000/033/433/zipper-t-bunny-animal-crossing-ftr_1xmna2834w3ly1ec6wv69n3iwd.jpg'),
+  ('kym-675e62f7de35ab05977f3686', 'just-go-on-the-internet-and-tell-lies', '000/011/598/30a.jpeg')
 )
 UPDATE items
 SET preview_image_url = 'https://i.kym-cdn.com/entries/icons/original/' || verified.image,
