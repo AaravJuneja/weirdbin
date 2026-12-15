@@ -1,7 +1,7 @@
 import type { Result } from "../../types";
 import { findCopy, sourceKindNames } from "../copy";
 import { displayHost, tiltClass } from "../format";
-import { goHref, itemHref } from "../urls";
+import { goHref, itemHref, reportHref } from "../urls";
 import { EvidenceList } from "./evidence";
 import { Labels } from "./labels";
 import { Preview } from "./preview";
@@ -39,6 +39,10 @@ export function FindWhere({ result }: { result: Result }) {
       {result.linkStatus === "archived-only" ? <span>{findCopy.archivedOnly}</span> : null}
     </p>
   );
+}
+
+export function ReportLink({ id, hideLabeled }: { id: string; hideLabeled: boolean }) {
+  return <a class="icon-link" href={reportHref(id, hideLabeled)}><SourceIcon kind="flag" /> Report</a>;
 }
 
 const PANEL_TONES: Record<ReturnType<typeof tiltClass>, string> = {
@@ -94,6 +98,7 @@ export function Tag({ result, hideLabeled }: { result: Result; hideLabeled: bool
           <summary>{findCopy.sources}</summary>
           <EvidenceList result={result} />
         </details>
+        <ReportLink id={result.id} hideLabeled={hideLabeled} />
       </div>
     </article>
   );

@@ -1,7 +1,7 @@
 import type { Result } from "../../types";
 import { EvidenceList } from "../components/evidence";
 import { Preview } from "../components/preview";
-import { FindFacts, FindWhere, PriceTag } from "../components/tag";
+import { FindFacts, FindWhere, PriceTag, ReportLink } from "../components/tag";
 import { findCopy, rummageCopy } from "../copy";
 import { Layout } from "../layout";
 import { goHref, rummageHref } from "../urls";
@@ -35,6 +35,7 @@ export function ItemPage({ result, hideLabeled }: { result: Result; hideLabeled:
           <section class="why-section">
             <h2>{findCopy.sources}</h2>
             <EvidenceList result={result} />
+            <p class="report-item"><ReportLink id={result.id} hideLabeled={hideLabeled} /></p>
           </section>
         </div>
       </article>

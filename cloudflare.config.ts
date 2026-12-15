@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
       placement: production ? { region: "aws:ap-northeast-1" } : undefined,
       env: {
         DB: bindings.d1(production ? productionDb : localDb),
+        REPORT_LIMIT: bindings.rateLimit({ namespace: "25380101", simple: { limit: 12, period: 60 } }),
         TURSO_URL: production ? bindings.secret() : undefined,
         TURSO_AUTH_TOKEN: production ? bindings.secret() : undefined,
       },

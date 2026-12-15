@@ -1,0 +1,135 @@
+{
+  "checkedAt": "2026-12-15T03:45:03.506Z",
+  "sources": [
+    {
+      "id": "curated",
+      "available": null,
+      "indexed": 117,
+      "configured": 96,
+      "playable": 18,
+      "checked": 24,
+      "working": 23,
+      "playbackChecked": 2,
+      "playbackWorking": 2
+    },
+    {
+      "id": "b95",
+      "available": 1989,
+      "indexed": 1989,
+      "configured": 0,
+      "playable": 0,
+      "checked": 0,
+      "working": 0,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    },
+    {
+      "id": "curlie",
+      "available": 1389,
+      "indexed": 1389,
+      "configured": 2,
+      "playable": 2,
+      "checked": 2,
+      "working": 2,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    },
+    {
+      "id": "flashpoint",
+      "available": 190560,
+      "indexed": 190560,
+      "configured": 178182,
+      "playable": 0,
+      "checked": 24,
+      "working": 23,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    },
+    {
+      "id": "giphy",
+      "available": 10972,
+      "indexed": 10972,
+      "configured": 10968,
+      "playable": 10968,
+      "checked": 24,
+      "working": 24,
+      "playbackChecked": 24,
+      "playbackWorking": 24
+    },
+    {
+      "id": "jaup",
+      "available": 2535,
+      "indexed": 2535,
+      "configured": 0,
+      "playable": 0,
+      "checked": 0,
+      "working": 0,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    },
+    {
+      "id": "kym",
+      "available": 18175,
+      "indexed": 18175,
+      "configured": 30,
+      "playable": 0,
+      "checked": 24,
+      "working": 24,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    },
+    {
+      "id": "meme-generator",
+      "available": 57652,
+      "indexed": 57652,
+      "configured": 57619,
+      "playable": 0,
+      "checked": 24,
+      "working": 24,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    },
+    {
+      "id": "monkeon",
+      "available": 1654,
+      "indexed": 1654,
+      "configured": 0,
+      "playable": 0,
+      "checked": 0,
+      "working": 0,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    },
+    {
+      "id": "strange",
+      "available": 428,
+      "indexed": 428,
+      "configured": 0,
+      "playable": 0,
+      "checked": 0,
+      "working": 0,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    },
+    {
+      "id": "vistar",
+      "available": 594,
+      "indexed": 594,
+      "configured": 0,
+      "playable": 0,
+      "checked": 0,
+      "working": 0,
+      "playbackChecked": 0,
+      "playbackWorking": 0
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-15",
+      "indexed": 286065,
+      "configured": 246897,
+      "checked": 122,
+      "working": 120
+    }
+  ]
+}

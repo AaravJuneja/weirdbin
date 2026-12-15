@@ -1,6 +1,6 @@
 import { sql, type SQLWrapper } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import type { Evidence, Label, SourceKind } from "../types";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { Evidence, Label, ReportReason, SourceKind } from "../types";
 
 export const bulkOverridePredicate = (table: { collection: SQLWrapper; status: SQLWrapper }) =>
   sql`(${table.collection} IS NULL OR ${table.status} <> 'published')`;
@@ -40,4 +40,19 @@ export const items = sqliteTable("items", {
   check("item_link_status", sql`${table.linkStatus} IN ('live', 'archived-only')`),
   check("item_archive_required", sql`${table.linkStatus} = 'live' OR ${table.archiveUrl} IS NOT NULL`),
   check("item_evidence_required", sql`${table.status} <> 'published' OR json_array_length(${table.evidence}) > 0`),
+]);
+
+// A report can refer to an item that only exists in the bulk snapshot.
+export const itemReports = sqliteTable("item_reports", {
+  id: integer().primaryKey(),
+  itemId: text("item_id").notNull(),
+  reason: text().$type<ReportReason>().notNull(),
+  note: text().notNull().default(""),
+  createdAt: integer("created_at").notNull().default(sql`(unixepoch())`),
+  resolvedAt: integer("resolved_at"),
+}, (table) => [
+  uniqueIndex("item_reports_open").on(table.itemId, table.reason).where(sql`${table.resolvedAt} IS NULL`),
+  index("item_reports_created").on(table.createdAt),
+  check("item_reports_reason", sql`${table.reason} IN ('ai-generated', 'wrong-listing', 'duplicate', 'broken-preview')`),
+  check("item_reports_note", sql`length(${table.note}) <= 300`),
 ]);

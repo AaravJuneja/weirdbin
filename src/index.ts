@@ -1,18 +1,25 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { getCookie, setCookie } from "hono/cookie";
+import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
+import progress from "./data/progress.json";
 import { getItem, MAX_QUERY_LENGTH, PAGE_SIZE, PREVIEW_ASSET_ORIGINS, PREVIEW_FRAME_ORIGIN, rummage, searchCatalog } from "./db/catalog";
 import type { CatalogBindings } from "./db/catalog";
-import type { SearchView } from "./types";
+import { submitReport } from "./db/reports";
+import type { ReportReason, SearchView } from "./types";
 import { AboutPage } from "./ui/pages/about";
 import { ErrorPage } from "./ui/pages/error";
 import { FlashingPage } from "./ui/pages/flashing";
 import { HomePage } from "./ui/pages/home";
 import { ItemPage } from "./ui/pages/item";
+import { ProgressPage } from "./ui/pages/progress";
+import { MAX_REPORT_NOTE, ReportPage, reportReasons } from "./ui/pages/report";
 import { SearchPage } from "./ui/pages/search";
-import { aboutHref, flashingHref } from "./ui/urls";
+import { aboutHref, flashingHref, reportHref } from "./ui/urls";
 
-type AppEnv = { Bindings: CatalogBindings };
+type AppEnv = { Bindings: CatalogBindings & { REPORT_LIMIT?: RateLimit } };
 type AppContext = Context<AppEnv>;
 
 const app = new Hono<AppEnv>();
@@ -90,7 +97,7 @@ app.post(flashingHref, async (c) => {
 });
 
 app.use("*", async (c, next) => {
-  if (c.req.method === "GET" && !c.req.path.startsWith("/api/") && !flashingChoice(c)) {
+  if (c.req.method === "GET" && c.req.path !== "/progress" && !c.req.path.startsWith("/api/") && !flashingChoice(c)) {
     const { pathname, search } = new URL(c.req.url);
     return c.html(FlashingPage({ hideLabeled: hideLabeled(c), next: pathname + search }));
   }
@@ -136,6 +143,45 @@ app.get("/i/:id", async (c) => {
   return c.html(ItemPage({ result, hideLabeled: hide }));
 });
 
+app.get("/i/:id/report", async (c) => {
+  const view = visibility(c);
+  const result = await getItem(c.env, c.req.param("id"), view);
+  if (!result) return c.html(ErrorPage({ status: 404, hideLabeled: view.hideLabeled }), 404);
+  return c.html(ReportPage({ result, hideLabeled: view.hideLabeled, sent: c.req.query("sent") === "1" }));
+});
+
+app.post("/i/:id/report", csrf(), bodyLimit({ maxSize: 4096 }), async (c) => {
+  const limiter = c.env.REPORT_LIMIT;
+  if (limiter) {
+    const client = c.req.header("cf-connecting-ip") ?? "unknown";
+    const perClient = await limiter.limit({ key: `client:${client}`, delta: 4 });
+    if (!perClient.success || !(await limiter.limit({ key: "reports" })).success) {
+      c.header("Retry-After", "60");
+      return c.text("Too many reports. Try again in a minute.", 429);
+    }
+  }
+
+  const view = visibility(c);
+  const result = await getItem(c.env, c.req.param("id"), view);
+  const hide = view.hideLabeled;
+  if (!result) return c.html(ErrorPage({ status: 404, hideLabeled: hide }), 404);
+
+  const form = await c.req.parseBody({ all: true });
+  const reason = typeof form.reason === "string" && Object.hasOwn(reportReasons, form.reason)
+    ? form.reason as ReportReason : undefined;
+  const note = typeof form.note === "string" ? form.note.trim() : "";
+  if (!reason || note.length > MAX_REPORT_NOTE || (form.note !== undefined && typeof form.note !== "string")) {
+    const error = !reason ? "Choose a reason for the report." : `Keep extra detail to ${MAX_REPORT_NOTE} characters.`;
+    return c.html(ReportPage({ result, hideLabeled: hide, error, reason, note: note.slice(0, MAX_REPORT_NOTE) }), 400);
+  }
+
+  if (!(await submitReport(c.env.DB, result.id, reason, note))) {
+    const error = "The queue has reached its daily limit. Try again tomorrow.";
+    return c.html(ReportPage({ result, hideLabeled: hide, error, reason, note }), 429);
+  }
+  return c.redirect(reportHref(result.id, hide, true), 303);
+});
+
 app.get("/go/:id", async (c) => {
   const view = visibility(c);
   const result = await getItem(c.env, c.req.param("id"), view);
@@ -146,9 +192,18 @@ app.get("/go/:id", async (c) => {
 });
 
 app.get("/about", (c) => c.html(AboutPage({ hideLabeled: hideLabeled(c) })));
+app.get("/progress", (c) => {
+  c.header("Cache-Control", "public, max-age=300");
+  return c.html(ProgressPage({ hideLabeled: hideLabeled(c) }));
+});
+app.get("/api/progress", (c) => {
+  c.header("Cache-Control", "public, max-age=300");
+  return c.json(progress);
+});
 
 app.notFound((c) => c.html(ErrorPage({ status: 404, hideLabeled: hideLabeled(c) }), 404));
 app.onError((error, c) => {
+  if (error instanceof HTTPException) return error.getResponse();
   console.error("Request failed", error);
   if (c.req.path.startsWith("/api/")) return c.json({ error: "Search failed. Try again." }, 500);
   return c.html(ErrorPage({ status: 500, hideLabeled: hideLabeled(c) }), 500);

@@ -42,6 +42,12 @@ export function itemHref(id: string, hideLabeled: boolean): string {
   return withQuery(`/i/${encodeURIComponent(id)}`, hideParams(hideLabeled));
 }
 
+export function reportHref(id: string, hideLabeled: boolean, sent = false): string {
+  const params = hideParams(hideLabeled);
+  if (sent) params.set("sent", "1");
+  return withQuery(`/i/${encodeURIComponent(id)}/report`, params);
+}
+
 /** Every outbound visit to a find goes through /go so the server can check labels first. */
 export function goHref(id: string, hideLabeled: boolean): string {
   return withQuery(`/go/${encodeURIComponent(id)}`, hideParams(hideLabeled));
@@ -49,6 +55,10 @@ export function goHref(id: string, hideLabeled: boolean): string {
 
 export function aboutHref(hideLabeled: boolean): string {
   return withQuery("/about", hideParams(hideLabeled));
+}
+
+export function progressHref(hideLabeled: boolean): string {
+  return withQuery("/progress", hideParams(hideLabeled));
 }
 export const flashingHref = "/preferences/flashing";
 export const sourceCodeHref = "https://github.com/AaravJuneja/weirdbin";

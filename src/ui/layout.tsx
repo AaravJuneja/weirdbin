@@ -2,7 +2,7 @@ import type { Child } from "hono/jsx";
 import { raw } from "hono/html";
 import { SearchForm } from "./components/search-form";
 import { brand, footerCopy, rummageCopy } from "./copy";
-import { aboutHref, homeHref, rummageHref, sourceCodeHref } from "./urls";
+import { aboutHref, homeHref, progressHref, rummageHref, sourceCodeHref } from "./urls";
 
 interface LayoutProps {
   title?: string;
@@ -63,6 +63,7 @@ export function Layout(props: LayoutProps) {
           <footer class="site-footer">
             <p class="footer-links">
               <a href={aboutHref(hideLabeled)}>{footerCopy.about}</a>
+              <a href={progressHref(hideLabeled)}>Progress</a>
               <a href={sourceCodeHref}>{footerCopy.source}</a>
             </p>
           </footer>

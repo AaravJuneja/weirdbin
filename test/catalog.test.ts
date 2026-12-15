@@ -53,6 +53,7 @@ async function addItem(
 beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
   await env.DB.prepare("DELETE FROM items").run();
+  await env.DB.prepare("DELETE FROM item_reports").run();
 });
 
 describe("search and publication", () => {
@@ -263,5 +264,48 @@ describe("outbound navigation", () => {
     expect(await (await page("/i/flashing", "on")).text()).toContain('data-preview-kind="video"');
     expect((await page("/i/flashing")).status).toBe(404);
     expect(await (await page("/i/adult")).text()).not.toContain("data-preview-src");
+  });
+});
+
+describe("catalog progress and reports", () => {
+  it("shows the public progress snapshot and distinguishes configured previews from sample checks", async () => {
+    const response = await exports.default.fetch("https://weirdbin.test/progress");
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain("Flashpoint Archive");
+    expect(html).toContain("Previews reachable in sample");
+
+    const raw = await exports.default.fetch("https://weirdbin.test/api/progress");
+    const data = await raw.json<{ sources: { indexed: number; configured: number; checked: number; working: number }[] }>();
+    expect(raw.status).toBe(200);
+    expect(data.sources.every(row => row.working <= row.checked && row.checked <= row.configured && row.configured <= row.indexed)).toBe(true);
+  });
+
+  it("queues reports privately, folds repeat flags into the open report, and leaves finds published", async () => {
+    await addItem("penguin", "Penguin", { body: "A penguin find" });
+    expect(await (await page("/search?q=penguin")).text()).toContain('/i/penguin/report');
+    expect(await (await page("/i/penguin/report")).text()).toContain("This appears AI-generated");
+
+    function report(id: string, reason: string, origin = "https://weirdbin.test", note = "Public source link") {
+      return exports.default.fetch(`https://weirdbin.test/i/${id}/report`, {
+        method: "POST", redirect: "manual", headers: { origin, cookie: "weirdbin_flashing=off" },
+        body: new URLSearchParams({ reason, note }),
+      });
+    }
+
+    expect((await report("penguin", "wrong-listing", "https://other.example")).status).toBe(403);
+    expect((await report("penguin", "other")).status).toBe(400);
+    expect((await report("penguin", "wrong-listing", "https://weirdbin.test", "a".repeat(301))).status).toBe(400);
+    expect((await report("missing", "wrong-listing")).status).toBe(404);
+
+    const sent = await report("penguin", "wrong-listing");
+    expect(sent.status).toBe(303);
+    expect(await (await page(sent.headers.get("location")!)).text()).toContain("Report received");
+    expect((await report("penguin", "wrong-listing")).status).toBe(303);
+    expect(await env.DB.prepare("SELECT item_id, reason, note FROM item_reports").all()).toMatchObject({
+      results: [{ item_id: "penguin", reason: "wrong-listing", note: "Public source link" }],
+    });
+    expect(await (await page("/i/penguin")).text()).not.toContain("Public source link");
+    expect((await search("penguin")).total).toBe(1);
   });
 });

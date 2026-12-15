@@ -6,19 +6,22 @@
 
 Search for old memes, forgotten browser games, fan shrines, and serious work on ridiculous subjects.
 
-[Open Weirdbin](https://weirdbin.squeakyfiddlepro.me) or try [Bing Chilling](https://weirdbin.squeakyfiddlepro.me/search?q=bing+chilling), [Smurf Cat](https://weirdbin.squeakyfiddlepro.me/search?q=smurf+cat), and [penguin](https://weirdbin.squeakyfiddlepro.me/search?q=penguin).
+[Open Weirdbin](https://weirdbin.squeakyfiddlepro.me), see [catalog progress](https://weirdbin.squeakyfiddlepro.me/progress), or try [Bing Chilling](https://weirdbin.squeakyfiddlepro.me/search?q=bing+chilling), [Smurf Cat](https://weirdbin.squeakyfiddlepro.me/search?q=smurf+cat), and [penguin](https://weirdbin.squeakyfiddlepro.me/search?q=penguin).
 
 ## How it works
 
 - **Search** puts individual listings first, followed by matches from bulk collections. Titles and tags count more than page text. Result cards lead with a still, a short excerpt, or the title.
 - **Rummage** picks a domain at random, then picks an individual find from that domain. A large collection can't take over the draw.
 - **Sources** on each published find link to public references. If the original is gone, **Open the archived copy** takes you to the saved page.
+- **Report** on a card or item page lets readers flag a mistaken listing, missing or incorrect preview, duplicate, or suspected AI-generated find. Reports go into a private review queue.
 
 GIFs and muted video previews play when visible, unless your device requests reduced motion. YouTube previews play inline when you select **Play preview**.
 
 Weirdbin asks about flashing images on your first visit and remembers your choice. Change it any time in [About](https://weirdbin.squeakyfiddlepro.me/about). The search filter can hide all labeled finds.
 
-The site renders HTML with Hono JSX on a Cloudflare Worker. Curated listings and Rummage use D1. Bulk listings can use a prebuilt Turso libSQL snapshot. Both use the same SQLite FTS5 schema and search query.
+[Catalog progress](https://weirdbin.squeakyfiddlepro.me/progress) shows indexed and prepared finds by source, configured previews, and a sample of reachable media. The [JSON snapshot](https://weirdbin.squeakyfiddlepro.me/api/progress) includes daily history as the tracker is refreshed.
+
+The site renders HTML with Hono JSX on a Cloudflare Worker. Individual listings, Rummage, reports, and removals live in D1. Bulk listings can use a prebuilt Turso libSQL snapshot. Both stores use SQLite FTS5 with the same ranking, filters, and pagination.
 
 ## Search API
 
@@ -66,7 +69,9 @@ bun run cf d1 migrations apply DATABASE_ID
 bun run deploy
 ```
 
-To enable the bulk snapshot, set `TURSO_URL` and `TURSO_AUTH_TOKEN` as Worker secrets. Use the HTTPS version of the database connection URL and a database-scoped token from `turso db tokens create NAME --read-only`. Bulk search pages are cached for five minutes, keyed by the snapshot, search filters, flashing preference, and current D1 exclusions. When a Turso lookup fails or Turso is unconfigured, the Worker uses D1. To roll back, select the previous version under Deployments in the Cloudflare dashboard.
+To enable or switch the bulk snapshot, deploy with `bun run deploy --secrets-file PRIVATE.json`, where the private JSON file contains `TURSO_URL` and `TURSO_AUTH_TOKEN`. Use the HTTPS version of the database connection URL and a database-scoped token from `turso db tokens create NAME --read-only`. The Worker uses D1 if the bulk lookup fails or is unconfigured. To roll back, select the previous version under Deployments in the Cloudflare dashboard.
+
+Bulk search pages are cached for five minutes by snapshot, query, filters, flashing preference, pagination, and live D1 exclusions. D1 counts curated matches from the curated set so common terms do not scan every imported match. The progress page and JSON use aggregate snapshot data and do not query either database per visit.
 
 ## Collection imports
 
@@ -108,7 +113,36 @@ python3 scripts/build-bulk-catalog.py bulk.db OUTPUT/[0-9][0-9].sql scripts/coll
 turso db create NAME --group GROUP --from-file bulk.db --wait
 ```
 
-Use Turso's libSQL engine, which supports FTS5. D1 still controls exclusions for both stores: set an existing item's status to `rejected`. For a listing present only in the snapshot, insert a `rejected` row in D1 with the bulk ID and URL, using the item's domain, title, and source kind. Keep the rejected row in D1 so future builds and live queries still exclude it.
+Use Turso's libSQL engine, which supports FTS5. Check counts, phrase searches, pagination, item links, and the D1 fallback before switching versions. D1 still controls exclusions for both stores: set an existing item's status to `rejected`. For a listing present only in the snapshot, insert a `rejected` row in D1 with the bulk ID and URL, using the item's domain, title, and source kind. Keep the rejected row in D1 so future builds and live queries still exclude it.
+
+### Refresh catalog progress
+
+After updating the catalog or its preview rules, regenerate the public aggregate data. Use the active SQLite snapshot and a reference SQLite build of the same batches before exclusions. The reference counts prepared records within each import's scope, so an indexed count equal to a prepared count means that import is complete. It does not mean the entire upstream site is covered. The D1 export accounts for individual finds and live exclusions.
+
+```sh
+umask 077
+python3 scripts/build-bulk-catalog.py prepared.db OUTPUT/[0-9][0-9].sql
+bun x wrangler d1 execute weirdbin --config wrangler.d1.jsonc --remote --env production --json \
+  --command "SELECT id, url, labels, preview_image_url, link_status, status FROM items WHERE collection IS NULL OR status <> 'published'" > progress-input.json
+bun scripts/update-progress.ts bulk.db prepared.db progress-input.json
+```
+
+Commit `src/data/progress.json` only. The SQLite builds and D1 export stay local. The tracker keeps the latest 30 daily checks. The generator samples up to 24 configured previews per source. A successful image or direct playback response counts as reachable; YouTube thumbnails count as stills, and YouTube playback is tested separately in a browser.
+
+## Review reports
+
+Apply the D1 migrations before deploying. Read the open queue in the D1 console or through the authenticated CLI:
+
+```sql
+SELECT id, item_id, reason, note, datetime(created_at, 'unixepoch') AS submitted_at
+FROM item_reports WHERE resolved_at IS NULL ORDER BY created_at LIMIT 100;
+```
+
+Open `/i/ITEM_ID` to review the listing. After reviewing, set `resolved_at = unixepoch()` for that report's ID. If a find needs removal, use the D1 exclusion process described above. The queue keeps one open report per find and reason and accepts up to 200 new reports per UTC day. D1 stores the find ID, reason, optional note and timestamps. It does not store accounts or IP addresses for reports.
+
+## Catalog scope
+
+On December 15, 2026, Weirdbin indexed 286,065 finds, including 190,560 Flashpoint games and animations, 57,652 individual Meme Generator variants, and 18,175 records from an older Know Your Meme snapshot. [Know Your Meme's live catalog](https://knowyourmeme.com/memes/all) showed 43,024 entries across its own categories, including 21,414 on its [confirmed listing](https://knowyourmeme.com/memes/confirmed). Weirdbin counts individual variants and archival links; Know Your Meme counts encyclopedia entries, with media galleries under those entries. The totals measure different things and don't show how much the two catalogs overlap.
 
 ## License
 

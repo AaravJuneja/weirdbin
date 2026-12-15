@@ -6,7 +6,9 @@ type Shape =
   | { rect: { x: number; y: number; width: number; height: number; rx: number } }
   | { circle: { cx: number; cy: number; r: number } };
 
-const SHAPES: Record<SourceKind, Shape[]> = {
+type IconKind = SourceKind | "flag" | "list-checks";
+
+const SHAPES: Record<IconKind, Shape[]> = {
   "personal-site": [
     { path: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" },
     { path: "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
@@ -45,9 +47,15 @@ const SHAPES: Record<SourceKind, Shape[]> = {
     { rect: { x: 3, y: 14, width: 7, height: 7, rx: 1 } },
     { circle: { cx: 17.5, cy: 17.5, r: 3.5 } },
   ],
+  flag: [
+    { path: "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" },
+  ],
+  "list-checks": [
+    { path: "M13 5h8m-8 7h8m-8 7h8M3 17l2 2 4-4M3 7l2 2 4-4" },
+  ],
 };
 
-export function SourceIcon({ kind }: { kind: SourceKind }) {
+export function SourceIcon({ kind }: { kind: IconKind }) {
   return (
     <svg
       class="source-icon"
@@ -58,6 +66,7 @@ export function SourceIcon({ kind }: { kind: SourceKind }) {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
     >
       {(SHAPES[kind] ?? SHAPES.other).map((shape) =>
         "path" in shape ? <path d={shape.path} /> : "rect" in shape ? <rect {...shape.rect} /> : <circle {...shape.circle} />,

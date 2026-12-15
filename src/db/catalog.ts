@@ -119,7 +119,9 @@ function giphyId(source: URL | null): string | undefined {
   }
 }
 
-function getPreview(row: ItemRow, destination: string | null): Pick<Result, "previewImageUrl" | "previewPlayback"> {
+type PreviewItem = Pick<ItemRow, "id" | "labels" | "linkStatus" | "previewImageUrl" | "url">;
+
+export function getPreview(row: PreviewItem, destination = publicUrl(row.url)): Pick<Result, "previewImageUrl" | "previewPlayback"> {
   if (row.labels.includes("adult") || row.labels.includes("shock")) {
     return { previewImageUrl: null, previewPlayback: null };
   }
@@ -223,22 +225,26 @@ function diversify(rows: RankedItem[]): RankedItem[] {
 
 function searchQueries<RunResult>(
   db: BaseSQLiteDatabase<"async", RunResult>, match: string, options: SearchOptions,
-  limit: number, offset: number, scope?: SQL,
+  limit: number, offset: number, scope?: SQL | "curated",
 ) {
+  const curatedOnly = scope === "curated";
+  const index = sql`item_search`;
+  const matchRow = sql`item_search.rowid = ${items.rowId}`;
   const filters = and(
     sql`item_search MATCH ${match}`,
     visible(options),
     options.from === undefined ? undefined : gte(items.year, options.from),
     options.to === undefined ? undefined : lte(items.year, options.to),
-    scope,
+    curatedOnly ? sql`${items.collection} IS NULL AND ${matchRow}` : scope,
   );
-  const index = sql`item_search`;
-  const matchRow = sql`item_search.rowid = ${items.rowId}`;
   const score = sql<number>`bm25(item_search, 8, 5, 3, 1)`;
   const isCollection = sql<number>`${items.collection} IS NOT NULL`;
+  const totals = db.select({ total: count() }).from(items);
+  const rows = db.select({ ...resultColumns, score, isCollection }).from(items);
+  // Start from the small curated set so broad terms don't scan matches from every collection in D1.
   return [
-    db.select({ total: count() }).from(items).innerJoin(index, matchRow).where(filters),
-    db.select({ ...resultColumns, score, isCollection }).from(items).innerJoin(index, matchRow).where(filters)
+    (curatedOnly ? totals.crossJoin(index) : totals.innerJoin(index, matchRow)).where(filters),
+    (curatedOnly ? rows.crossJoin(index) : rows.innerJoin(index, matchRow)).where(filters)
       .orderBy(asc(isCollection), asc(score), asc(items.rowId)).limit(limit).offset(offset),
   ] as const;
 }
@@ -279,7 +285,7 @@ export async function searchCatalog(
   const bulk = bulkCatalog(env);
   if (bulk) {
     const [totals, curated, overrides] = await db.batch([
-      ...searchQueries(db, match, options, PAGE_SIZE, offset, sql`${items.collection} IS NULL`),
+      ...searchQueries(db, match, options, PAGE_SIZE, offset, "curated"),
       db.select({ id: items.id, url: items.url }).from(items).where(bulkOverridePredicate(items)).orderBy(asc(items.id)),
     ]);
     const curatedTotal = totals[0].total;

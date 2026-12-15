@@ -1,5 +1,7 @@
 export type Label = "adult" | "shock" | "flashing";
 
+export type ReportReason = "ai-generated" | "wrong-listing" | "duplicate" | "broken-preview";
+
 export type SourceKind =
   | "personal-site"
   | "forum"
