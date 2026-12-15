@@ -35,6 +35,12 @@ export const PREVIEW_ASSET_ORIGINS = [
   "https://content.ytmnd.net",
   "https://live-production.wcms.abc-cdn.net.au",
   "https://www.nyan.cat",
+  "https://batstonight.neocities.org",
+  "https://bluef00t.neocities.org",
+  "https://commtechlab.msu.edu",
+  "https://d1v7jayx2s9clc.cloudfront.net",
+  "https://dshifter.place",
+  "https://media.assettype.com",
 ];
 export const PREVIEW_FRAME_ORIGIN = "https://www.youtube-nocookie.com";
 

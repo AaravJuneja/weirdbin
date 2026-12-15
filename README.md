@@ -91,7 +91,7 @@ python3 scripts/prepare-collections.py SNAPSHOTS OUTPUT --source initial
 | `directories` | `curlie.tar.gz` | [Curlie download](https://curlie.org/download) |
 | `flashpoint` | `flashpoint-source.sqlite` | [Flashpoint database](https://gitlab.unstable.life/flashpoint/components/core/Database) |
 
-Imports store titles, links, and source references. Meme Generator variants get individual records and use the matching public image when available. The Know Your Meme snapshot has no entry URLs, so its records link to title searches. Apply [`scripts/collection-previews.sql`](scripts/collection-previews.sql) after the numbered batches to add verified covers and entry references. Curlie imports cover its Humor branch. Flashpoint imports cover games and animations cataloged before July 2022 or dated to 2021 or earlier.
+Imports store titles, links, and source references. Meme Generator variants get individual records and use the matching public image when available. The Know Your Meme snapshot has no entry URLs, so its records link to title searches. Apply [`scripts/collection-previews.sql`](scripts/collection-previews.sql) after the numbered batches to add verified covers, screenshots, and linked sources. Curlie imports cover its Humor branch. Flashpoint imports cover games and animations cataloged before July 2022 or dated to 2021 or earlier.
 
 Apply migrations first, then load the numbered files in order. Wrangler still handles bulk SQL files, using [`wrangler.d1.jsonc`](wrangler.d1.jsonc) for the database binding. For the first local batch:
 
