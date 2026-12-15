@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-15T03:45:03.506Z",
+  "checkedAt": "2026-12-15T04:21:13.114Z",
   "sources": [
     {
       "id": "curated",
@@ -21,7 +21,13 @@
       "checked": 0,
       "working": 0,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 2005,
+        "scope": "Published Old Link Scraping Project archive",
+        "url": "https://baccyflap.com/mus/oldlinks/b95/",
+        "checkedAt": "2026-12-15T04:21:04.632Z"
+      }
     },
     {
       "id": "curlie",
@@ -32,7 +38,13 @@
       "checked": 2,
       "working": 2,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 1390,
+        "scope": "English Humor directory and its subcategories",
+        "url": "https://curlie.org/en/Recreation/Humor",
+        "checkedAt": "2026-12-15T04:21:05.121Z"
+      }
     },
     {
       "id": "flashpoint",
@@ -43,7 +55,13 @@
       "checked": 24,
       "working": 23,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 221672,
+        "scope": "All archived games and animations",
+        "url": "https://flashpointarchive.org/faq#archivesize",
+        "checkedAt": "2026-12-15T04:21:04.278Z"
+      }
     },
     {
       "id": "giphy",
@@ -54,7 +72,12 @@
       "checked": 24,
       "working": 24,
       "playbackChecked": 24,
-      "playbackWorking": 24
+      "playbackWorking": 24,
+      "upstream": {
+        "total": 10972,
+        "scope": "2018 Library of Congress dataset",
+        "url": "https://www.loc.gov/item/2018655319/"
+      }
     },
     {
       "id": "jaup",
@@ -65,7 +88,13 @@
       "checked": 0,
       "working": 0,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 2536,
+        "scope": "Published Old Link Scraping Project archive",
+        "url": "https://baccyflap.com/mus/oldlinks/jaup/",
+        "checkedAt": "2026-12-15T04:21:04.925Z"
+      }
     },
     {
       "id": "kym",
@@ -76,7 +105,13 @@
       "checked": 24,
       "working": 24,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 43024,
+        "scope": "All encyclopedia entries",
+        "url": "https://knowyourmeme.com/memes/all",
+        "checkedAt": "2026-12-15T04:21:04.430Z"
+      }
     },
     {
       "id": "meme-generator",
@@ -87,7 +122,12 @@
       "checked": 24,
       "working": 24,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 57652,
+        "scope": "2018 Library of Congress dataset",
+        "url": "https://www.loc.gov/item/2018655320/"
+      }
     },
     {
       "id": "monkeon",
@@ -98,7 +138,13 @@
       "checked": 0,
       "working": 0,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 1686,
+        "scope": "Published Humor and Web Slinger links",
+        "url": "https://www.monkeon.co.uk/90s-web-humor-button/",
+        "checkedAt": "2026-12-15T04:21:04.057Z"
+      }
     },
     {
       "id": "strange",
@@ -109,7 +155,13 @@
       "checked": 0,
       "working": 0,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 428,
+        "scope": "Published Old Link Scraping Project archive",
+        "url": "https://baccyflap.com/mus/oldlinks/strange/",
+        "checkedAt": "2026-12-15T04:21:04.935Z"
+      }
     },
     {
       "id": "vistar",
@@ -120,7 +172,13 @@
       "checked": 0,
       "working": 0,
       "playbackChecked": 0,
-      "playbackWorking": 0
+      "playbackWorking": 0,
+      "upstream": {
+        "total": 595,
+        "scope": "Published Old Link Scraping Project archive",
+        "url": "https://baccyflap.com/mus/oldlinks/vistar/",
+        "checkedAt": "2026-12-15T04:21:04.775Z"
+      }
     }
   ],
   "history": [

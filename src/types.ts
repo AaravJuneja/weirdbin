@@ -53,3 +53,29 @@ export interface SearchView {
   pageSize: number;
   rummageEmpty?: boolean;
 }
+
+export interface SourceTotal {
+  total: number;
+  scope: string;
+  url: string;
+  checkedAt?: string;
+}
+
+export interface ProgressSource {
+  id: string;
+  indexed: number;
+  available: number | null;
+  configured: number;
+  playable: number;
+  checked: number;
+  working: number;
+  playbackChecked: number;
+  playbackWorking: number;
+  upstream?: SourceTotal;
+}
+
+export interface CatalogProgress {
+  checkedAt: string;
+  sources: ProgressSource[];
+  history: { date: string; indexed: number; configured: number; checked: number; working: number }[];
+}

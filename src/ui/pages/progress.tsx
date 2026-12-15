@@ -1,4 +1,5 @@
-import progress from "../../data/progress.json";
+import snapshot from "../../data/progress.json";
+import type { CatalogProgress } from "../../types";
 import { SourceIcon } from "../components/source-icon";
 import { formatCount } from "../format";
 import { Layout } from "../layout";
@@ -19,6 +20,7 @@ const sourceNames: Record<string, string> = {
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+const progress: CatalogProgress = snapshot;
 const sources = [...progress.sources].sort((a, b) => Number(b.id === "curated") - Number(a.id === "curated") || b.indexed - a.indexed);
 const summary = progress.history.at(-1)!;
 const playable = sources.reduce((total, row) => total + row.playable, 0);
@@ -56,7 +58,9 @@ export function ProgressPage({ hideLabeled }: { hideLabeled: boolean }) {
             {sources.map(row => (
               <tr>
                 <th scope="row">{sourceNames[row.id] ?? row.id}</th>
-                <td>{formatCount(row.indexed)}{row.available !== null && <small>of {formatCount(row.available)}</small>}</td>
+                <td>{formatCount(row.indexed)}{row.upstream
+                  ? <small>of <a href={row.upstream.url} title={row.upstream.scope}>{formatCount(row.upstream.total)}</a></small>
+                  : row.available !== null && <small>of {formatCount(row.available)}</small>}</td>
                 <td>{formatCount(row.configured)} <small>{row.indexed ? percent.format(row.configured / row.indexed) : "0%"}</small></td>
                 <td>{row.checked ? <>{formatCount(row.working)} <small>of {formatCount(row.checked)}</small></> : <small>No checks</small>}</td>
               </tr>
@@ -79,7 +83,8 @@ export function ProgressPage({ hideLabeled }: { hideLabeled: boolean }) {
         </>}
 
         <h2>How it’s counted</h2>
-        <p><strong>Indexed</strong> compares published finds with the records prepared from each public source. It covers the imported snapshot and its chosen scope.</p>
+        <p><strong>Indexed</strong> shows Weirdbin’s count alongside the linked source total. Each source’s last successful check is in the JSON. An unlinked total counts records prepared for import.</p>
+        <p>Know Your Meme compares the 2020 import with all encyclopedia entries. Flashpoint compares the older games and animations in Weirdbin with the full archive. Curlie totals cover its English Humor branch. The vintage directories use their published link lists, and GIPHY and Meme Generator use their 2018 Library of Congress datasets. These counts don’t measure exact overlap.</p>
         <p><strong>Previews</strong> counts finds set up to show a real still, GIF or clip. <strong>Sample</strong> tests up to 24 configured previews per source for a reachable media file.</p>
         <p><a href="/api/progress">Download the counts as JSON</a></p>
       </div>

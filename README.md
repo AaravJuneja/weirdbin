@@ -117,7 +117,7 @@ Use Turso's libSQL engine, which supports FTS5. Check counts, phrase searches, p
 
 ### Refresh catalog progress
 
-After updating the catalog or its preview rules, regenerate the public aggregate data. Use the active SQLite snapshot and a reference SQLite build of the same batches before exclusions. The reference counts prepared records within each import's scope, so an indexed count equal to a prepared count means that import is complete. It does not mean the entire upstream site is covered. The D1 export accounts for individual finds and live exclusions.
+After updating the catalog or its preview rules, regenerate the public aggregate data. Use the active SQLite snapshot and a reference SQLite build of the same batches before exclusions. The reference counts records prepared within each import's scope; the D1 export accounts for individual finds and live exclusions. The same run updates linked source totals from public catalogs and link lists, keeping the last successful check if a source is unavailable. GIPHY and Meme Generator use their published 2018 Library of Congress dataset totals. The JSON retains the prepared count for each import separately.
 
 ```sh
 umask 077
@@ -142,7 +142,7 @@ Open `/i/ITEM_ID` to review the listing. After reviewing, set `resolved_at = uni
 
 ## Catalog scope
 
-On December 15, 2026, Weirdbin indexed 286,065 finds, including 190,560 Flashpoint games and animations, 57,652 individual Meme Generator variants, and 18,175 records from an older Know Your Meme snapshot. [Know Your Meme's live catalog](https://knowyourmeme.com/memes/all) showed 43,024 entries across its own categories, including 21,414 on its [confirmed listing](https://knowyourmeme.com/memes/confirmed). Weirdbin counts individual variants and archival links; Know Your Meme counts encyclopedia entries, with media galleries under those entries. The totals measure different things and don't show how much the two catalogs overlap.
+On December 15, 2026, Weirdbin indexed 286,065 finds, including 190,560 Flashpoint games and animations, 57,652 individual Meme Generator variants, and 18,175 records from a 2020 Know Your Meme snapshot. That snapshot includes confirmed entries, submissions, and deadpooled entries, so [Catalog progress](https://weirdbin.squeakyfiddlepro.me/progress) compares it with Know Your Meme's [All Entries](https://knowyourmeme.com/memes/all) total. The comparison does not measure overlap between the two catalogs.
 
 ## License
 

@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { getPreview, PREVIEW_ASSET_ORIGINS } from "../src/db/catalog";
-import type { Label } from "../src/types";
+import type { CatalogProgress, Label, ProgressSource, SourceTotal } from "../src/types";
 
 type Row = {
   id: string;
@@ -12,25 +12,53 @@ type Row = {
   status: string;
 };
 type Preview = ReturnType<typeof getPreview>;
-type Source = {
-  id: string;
-  indexed: number;
-  available: number | null;
-  configured: number;
-  playable: number;
-  checked: number;
-  working: number;
-  playbackChecked: number;
-  playbackWorking: number;
-};
-
 const SAMPLE_SIZE = 24;
+const fixedTotals: Record<string, SourceTotal> = {
+  giphy: { total: 10_972, scope: "2018 Library of Congress dataset", url: "https://www.loc.gov/item/2018655319/" },
+  "meme-generator": { total: 57_652, scope: "2018 Library of Congress dataset", url: "https://www.loc.gov/item/2018655320/" },
+};
+type SourceCheck = {
+  id: string;
+  url: string;
+  scope: string;
+  feed?: string;
+  read: (text: string) => string | number | undefined;
+};
+const sourceChecks: SourceCheck[] = [
+  {
+    id: "kym", url: "https://knowyourmeme.com/memes/all", scope: "All encyclopedia entries",
+    read: html => html.match(/<span\b[^>]*\bclass=["']pretty_total_results["'][^>]*>\s*\(([\d,]+) results\)/i)?.[1],
+  },
+  {
+    id: "flashpoint", url: "https://flashpointarchive.org/faq#archivesize", scope: "All archived games and animations",
+    read: html => html.match(/grand total of\s*<b>([\d,]+)<\/b>\s*games and animations/i)?.[1],
+  },
+  {
+    id: "curlie", url: "https://curlie.org/en/Recreation/Humor", scope: "English Humor directory and its subcategories",
+    read: html => html.match(/<div class="current-cat recreation">\s*[\s\S]*?\bHumor\s*<div class="node-count">([\d,]+)<\/div>/)?.[1],
+  },
+  {
+    id: "monkeon", url: "https://www.monkeon.co.uk/90s-web-humor-button/", scope: "Published Humor and Web Slinger links",
+    feed: "https://www.monkeon.co.uk/90s-web-humor-button/oldweb.js",
+    read: js => [...js.matchAll(/^(?:watched|oldlink)\.push\("[^"\s]+"\);/gm)].length,
+  },
+  ...["b95", "jaup", "strange", "vistar"].map(id => {
+    const url = `https://baccyflap.com/mus/oldlinks/${id}/`;
+    return {
+      id, url, scope: "Published Old Link Scraping Project archive", feed: `${url}${id}.csv`,
+      read: (csv: string) => [...csv.matchAll(/^\d+;(?=(?:\d{4}-\d{2}-\d{2};)?https?:\/\/)/gm)].length,
+    };
+  }),
+];
 const [bulkFile, preparedFile, overridesFile] = process.argv.slice(2);
 if (!bulkFile || !preparedFile || !overridesFile) {
   throw new Error("Usage: bun scripts/update-progress.ts BULK.sqlite PREPARED.sqlite OVERRIDES.json");
 }
 
 const output = Bun.file(new URL("../src/data/progress.json", import.meta.url));
+const prior = await output.exists()
+  ? await output.json() as CatalogProgress
+  : { sources: [], history: [] };
 const bulk = new Database(bulkFile, { readonly: true });
 const prepared = new Database(preparedFile, { readonly: true });
 const [exported] = await Bun.file(overridesFile).json() as { success: boolean; results: Row[] }[];
@@ -38,8 +66,24 @@ if (!exported?.success) throw new Error("The D1 override export did not succeed"
 
 const ids = new Set(exported.results.map(row => row.id));
 const urls = new Set(exported.results.map(row => row.url));
-const sources = new Map<string, Source>();
+const sources = new Map<string, ProgressSource>();
 const samples = new Map<string, { rank: bigint; preview: Preview }[]>();
+
+async function checkSourceTotal(check: SourceCheck): Promise<void> {
+  const row = sources.get(check.id);
+  if (!row) return;
+  try {
+    const response = await fetch(check.feed ?? check.url, { signal: AbortSignal.timeout(8_000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const count = check.read(await response.text());
+    const total = typeof count === "string" ? Number(count.replaceAll(",", "")) : count;
+    if (!total || !Number.isSafeInteger(total) || total < 1) throw new Error("Published total not found");
+    row.upstream = { total, scope: check.scope, url: check.url, checkedAt: new Date().toISOString() };
+  } catch (error) {
+    console.warn(`${check.id} total unavailable; keeping the last successful check`, error);
+    row.upstream = prior.sources.find(({ id }) => id === check.id)?.upstream;
+  }
+}
 
 function source(id: string, available: number | null = null) {
   let counts = sources.get(id);
@@ -117,6 +161,7 @@ function check(url: string, type: string) {
 }
 
 const jobs = [...samples].flatMap(([id, sample]) => sample.map(({ preview }) => ({ id, preview })));
+const totals = Promise.all(sourceChecks.map(checkSourceTotal));
 let next = 0;
 await Promise.all(Array.from({ length: 4 }, async () => {
   while (next < jobs.length) {
@@ -134,13 +179,17 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     if (motionWorks) counts.playbackWorking++;
   }
 }));
+await totals;
+for (const [id, upstream] of Object.entries(fixedTotals)) {
+  const row = sources.get(id);
+  if (row) row.upstream = upstream;
+}
 
 const checkedAt = new Date().toISOString();
 const rows = [...sources.values()];
-const sum = (key: keyof Omit<Source, "id" | "available">) => rows.reduce((total, row) => total + row[key], 0);
+const sum = (key: "indexed" | "configured" | "checked" | "working") => rows.reduce((total, row) => total + row[key], 0);
 const point = { date: checkedAt.slice(0, 10), indexed: sum("indexed"), configured: sum("configured"),
   checked: sum("checked"), working: sum("working") };
-const prior = await output.exists() ? await output.json() as { history: typeof point[] } : { history: [] };
 const history = [...prior.history.filter(row => row.date < point.date).slice(-29), point];
 await Bun.write(output, `${JSON.stringify({ checkedAt, sources: rows, history }, null, 2)}\n`);
 console.log(`${point.indexed} indexed, ${point.configured} configured, ${point.working}/${point.checked} checked previews reachable`);
