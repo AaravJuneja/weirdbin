@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-15T04:57:29.082Z",
+  "checkedAt": "2026-12-15T05:22:59.726Z",
   "sources": [
     {
       "id": "curated",
@@ -26,7 +26,7 @@
         "total": 2005,
         "scope": "Published Old Link Scraping Project archive",
         "url": "https://baccyflap.com/mus/oldlinks/b95/",
-        "checkedAt": "2026-12-15T04:57:15.073Z"
+        "checkedAt": "2026-12-15T05:22:48.265Z"
       }
     },
     {
@@ -43,14 +43,14 @@
         "total": 1390,
         "scope": "English Humor directory and its subcategories",
         "url": "https://curlie.org/en/Recreation/Humor",
-        "checkedAt": "2026-12-15T04:57:15.463Z"
+        "checkedAt": "2026-12-15T05:22:48.729Z"
       }
     },
     {
       "id": "flashpoint",
-      "available": 190560,
-      "indexed": 190560,
-      "configured": 178186,
+      "available": 195008,
+      "indexed": 195008,
+      "configured": 184535,
       "playable": 0,
       "checked": 24,
       "working": 23,
@@ -60,7 +60,7 @@
         "total": 221672,
         "scope": "All archived games and animations",
         "url": "https://flashpointarchive.org/faq#archivesize",
-        "checkedAt": "2026-12-15T04:57:14.674Z"
+        "checkedAt": "2026-12-15T05:22:47.678Z"
       }
     },
     {
@@ -93,15 +93,15 @@
         "total": 2536,
         "scope": "Published Old Link Scraping Project archive",
         "url": "https://baccyflap.com/mus/oldlinks/jaup/",
-        "checkedAt": "2026-12-15T04:57:15.262Z"
+        "checkedAt": "2026-12-15T05:22:48.437Z"
       }
     },
     {
       "id": "kym",
-      "available": 18175,
-      "indexed": 18175,
-      "configured": 7829,
-      "playable": 216,
+      "available": 18204,
+      "indexed": 18204,
+      "configured": 7864,
+      "playable": 217,
       "checked": 24,
       "working": 24,
       "playbackChecked": 0,
@@ -110,7 +110,7 @@
         "total": 43024,
         "scope": "All encyclopedia entries",
         "url": "https://knowyourmeme.com/memes/all",
-        "checkedAt": "2026-12-15T04:57:15.260Z"
+        "checkedAt": "2026-12-15T05:22:48.158Z"
       }
     },
     {
@@ -143,7 +143,7 @@
         "total": 1686,
         "scope": "Published Humor and Web Slinger links",
         "url": "https://www.monkeon.co.uk/90s-web-humor-button/",
-        "checkedAt": "2026-12-15T04:57:14.397Z"
+        "checkedAt": "2026-12-15T05:22:47.598Z"
       }
     },
     {
@@ -160,7 +160,7 @@
         "total": 428,
         "scope": "Published Old Link Scraping Project archive",
         "url": "https://baccyflap.com/mus/oldlinks/strange/",
-        "checkedAt": "2026-12-15T04:57:15.192Z"
+        "checkedAt": "2026-12-15T05:22:48.396Z"
       }
     },
     {
@@ -177,15 +177,15 @@
         "total": 595,
         "scope": "Published Old Link Scraping Project archive",
         "url": "https://baccyflap.com/mus/oldlinks/vistar/",
-        "checkedAt": "2026-12-15T04:57:15.121Z"
+        "checkedAt": "2026-12-15T05:22:48.345Z"
       }
     }
   ],
   "history": [
     {
       "date": "2026-12-15",
-      "indexed": 286065,
-      "configured": 254746,
+      "indexed": 290542,
+      "configured": 261130,
       "checked": 126,
       "working": 124
     }

@@ -87,7 +87,13 @@ WITH verified(id, source, image) AS (VALUES
   ('kym-98676f41e8c6d66796d79f08', 'astronomia', '000/033/347/Tony_Igy_-_Astronomia_(Official_Video)_0-59_screenshot.png'),
   ('kym-506ea74b2807bf5ef6ceb945', 'waffle-house-index', '000/033/325/waffle.jpg'),
   ('kym-5827d8b677972a2621c128e8', 'zipper', '000/033/433/zipper-t-bunny-animal-crossing-ftr_1xmna2834w3ly1ec6wv69n3iwd.jpg'),
-  ('kym-675e62f7de35ab05977f3686', 'just-go-on-the-internet-and-tell-lies', '000/011/598/30a.jpeg')
+  ('kym-675e62f7de35ab05977f3686', 'just-go-on-the-internet-and-tell-lies', '000/011/598/30a.jpeg'),
+  ('kym-0d969c4892960799f21f4446', 'socially-fed-up-penguin', '000/006/432/1311461226107.jpg'),
+  ('kym-5cff118f1a8acf85fac4a8b2', 'kirby-hats-kirby-transformations', '000/011/162/tentacruel_kirby___collab___by_tigermix-d3gj0k3.png'),
+  ('kym-8febf78f2325038bd63551b9', 'chocolate-helicopters', '000/002/704/0.jpg'),
+  ('kym-9fa775cfa54f4dfd77b8c735', 'i-summon-penguins', '000/014/803/images_2_.jpg'),
+  ('kym-ad83d42739ed400a9f5eca99', 'coffin-dance-dancing-pallbearers', '000/033/381/dancing_coffin.jpg'),
+  ('kym-dd0284ae23bfe3ed87de3456', 'subcultures/pingu', '000/021/354/nootnoot.jpg')
 )
 UPDATE items
 SET preview_image_url = 'https://i.kym-cdn.com/entries/icons/original/' || verified.image,

@@ -89,9 +89,9 @@ python3 scripts/prepare-collections.py SNAPSHOTS OUTPUT --source initial
 | `initial` | `jaup.csv`, `vistar.csv`, `b95.csv`, `strange.csv` | [The Old Link Scraping Project](https://baccyflap.com/mus/oldlinks/) |
 | `directories` | `oldweb.js` | [Monkeon link list](https://www.monkeon.co.uk/90s-web-humor-button/oldweb.js) |
 | `directories` | `curlie.tar.gz` | [Curlie download](https://curlie.org/download) |
-| `flashpoint` | `flashpoint-source.sqlite` | [Flashpoint database](https://gitlab.unstable.life/flashpoint/components/core/Database) |
+| `flashpoint`, `flashpoint-legacy` | `flashpoint-source.sqlite` | [Flashpoint database](https://gitlab.unstable.life/flashpoint/components/core/Database) |
 
-Imports store titles, links, and source references. Meme Generator variants get individual records and use the matching public image when available. The Know Your Meme snapshot has no entry URLs, so its records link to title searches. Apply [`scripts/collection-previews.sql`](scripts/collection-previews.sql) after the numbered batches to add verified covers, screenshots, and linked sources. Curlie imports cover its Humor branch. Flashpoint imports cover games and animations cataloged before July 2022 or dated to 2021 or earlier.
+Imports store titles, links, and source references. Meme Generator variants get individual records and use the matching public image when available. The older Know Your Meme snapshot has no entry URLs, so its records link to title searches. Apply [`scripts/collection-additions.sql`](scripts/collection-additions.sql) and [`scripts/collection-previews.sql`](scripts/collection-previews.sql) after the numbered batches to add entries from the live catalogs and verified covers, screenshots, and linked sources. Curlie imports cover its Humor branch. The base Flashpoint import covers games and animations cataloged before July 2022 or dated to 2021 or earlier. `flashpoint-legacy` adds Flash and Shockwave entries cataloged from July through October 2022 with a recorded source and no content warnings flagged by the import.
 
 Apply migrations first, then load the numbered files in order. Wrangler still handles bulk SQL files, using [`wrangler.d1.jsonc`](wrangler.d1.jsonc) for the database binding. For the first local batch:
 
@@ -109,7 +109,8 @@ To build the snapshot, export the current D1 exclusions to a private file and su
 umask 077
 bun x wrangler d1 execute weirdbin --config wrangler.d1.jsonc --remote --env production --json \
   --command "SELECT id, url FROM items WHERE collection IS NULL OR status <> 'published'" > overrides.json
-python3 scripts/build-bulk-catalog.py bulk.db OUTPUT/[0-9][0-9].sql scripts/collection-previews.sql --overrides overrides.json
+python3 scripts/build-bulk-catalog.py bulk.db OUTPUT/[0-9][0-9].sql LEGACY/[0-9][0-9].sql \
+  scripts/collection-additions.sql scripts/collection-previews.sql --overrides overrides.json
 turso db create NAME --group GROUP --from-file bulk.db --wait
 ```
 
@@ -117,13 +118,15 @@ Use Turso's libSQL engine, which supports FTS5. Check counts, phrase searches, p
 
 Add `--kym-covers KYM.csv KYM-SITEMAP.xml` to the build command to fill missing Know Your Meme covers. Use the [canonical URL and cover CSV](https://www.kaggle.com/datasets/adityaaggarwal27/knowyourmeme-memes) and Know Your Meme's [confirmed-entry sitemap](https://knowyourmeme.com/memes/confirmed/sitemap.xml). The build requires a unique exact title and a standard entry URL in the sitemap, then verifies that the cover path contains the same entry ID as the CSV. It skips labeled finds, sensitive routes, and entries that require content review. Keep the source files local. The progress snapshot samples which configured covers load.
 
+Generate `LEGACY` with `--source flashpoint-legacy`. Add `--flashpoint-screenshots SNAPSHOTS/flashpoint-source.sqlite` to fill missing stills on entries labeled only for flashing, matching the exact screenshot path for each archive ID. The saved flashing preference still controls whether those entries appear.
+
 ### Refresh catalog progress
 
 After updating the catalog or its preview rules, regenerate the public aggregate data. Use the active SQLite snapshot and a reference SQLite build of the same batches before exclusions. The reference counts records prepared within each import's scope; the D1 export accounts for individual finds and live exclusions. The same run updates linked source totals from public catalogs and link lists, keeping the last successful check if a source is unavailable. GIPHY and Meme Generator use their published 2018 Library of Congress dataset totals. The JSON retains the prepared count for each import separately.
 
 ```sh
 umask 077
-python3 scripts/build-bulk-catalog.py prepared.db OUTPUT/[0-9][0-9].sql
+python3 scripts/build-bulk-catalog.py prepared.db OUTPUT/[0-9][0-9].sql LEGACY/[0-9][0-9].sql scripts/collection-additions.sql
 bun x wrangler d1 execute weirdbin --config wrangler.d1.jsonc --remote --env production --json \
   --command "SELECT id, url, labels, preview_image_url, link_status, status FROM items WHERE collection IS NULL OR status <> 'published'" > progress-input.json
 bun scripts/update-progress.ts bulk.db prepared.db progress-input.json
@@ -144,7 +147,7 @@ Open `/i/ITEM_ID` to review the listing. After reviewing, set `resolved_at = uni
 
 ## Catalog scope
 
-On December 15, 2026, Weirdbin indexed 286,065 finds, including 190,560 Flashpoint games and animations, 57,652 individual Meme Generator variants, and 18,175 records from a 2020 Know Your Meme snapshot. That snapshot includes confirmed entries, submissions, and deadpooled entries, so [Catalog progress](https://weirdbin.squeakyfiddlepro.me/progress) compares it with Know Your Meme's [All Entries](https://knowyourmeme.com/memes/all) total. The comparison does not measure overlap between the two catalogs.
+On December 15, 2026, Weirdbin indexed 290,542 finds, including 195,008 Flashpoint games and animations, 57,652 Meme Generator variants, and 18,204 Know Your Meme entries. Know Your Meme coverage combines records from a 2020 snapshot with entries from the live encyclopedia. The snapshot includes confirmed entries, submissions, and deadpooled entries, so [Catalog progress](https://weirdbin.squeakyfiddlepro.me/progress) compares it with Know Your Meme's [All Entries](https://knowyourmeme.com/memes/all) total. The comparison does not measure overlap between the two catalogs.
 
 ## License
 

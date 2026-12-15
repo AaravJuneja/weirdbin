@@ -70,7 +70,26 @@ def add_kym_covers(db, csv_path, sitemap_path):
     return cursor.rowcount
 
 
-def build(db, batches, overrides, kym_covers=None):
+def add_flashpoint_screenshots(db, source_path):
+    db.execute("ATTACH DATABASE ? AS flashpoint", (f"{source_path.resolve().as_uri()}?mode=ro",))
+    try:
+        with db:
+            updated = db.execute("""UPDATE items SET
+                preview_image_url = 'https://infinity.unstable.life/images/' || game.screenshotPath || '?type=jpg'
+                FROM flashpoint.game AS game
+                WHERE items.id = 'flashpoint-' || game.id AND items.collection = 'flashpoint'
+                    AND items.status = 'published' AND items.preview_image_url IS NULL
+                    AND json_array_length(items.labels) = 1 AND json_extract(items.labels, '$[0]') = 'flashing'
+                    AND game.screenshotPath = 'Screenshots/' || substr(game.id, 1, 2) || '/'
+                        || substr(game.id, 3, 2) || '/' || game.id || '.png'
+                    AND '; ' || lower(game.tagsStr) || ';' NOT LIKE '%; adult;%'
+                    AND game.extreme = 0 AND game.broken = 0""")
+        return updated.rowcount
+    finally:
+        db.execute("DETACH DATABASE flashpoint")
+
+
+def build(db, batches, overrides, kym_covers=None, flashpoint_screenshots=None):
     db.execute("PRAGMA journal_mode = WAL")
     migrations = Path(__file__).resolve().parents[1] / "migrations"
     for migration in sorted(migrations.glob("*.sql")):
@@ -92,6 +111,10 @@ def build(db, batches, overrides, kym_covers=None):
         db.execute("INSERT INTO item_search(item_search) VALUES ('optimize')")
         db.execute("INSERT INTO item_search(item_search) VALUES ('integrity-check')")
 
+    if flashpoint_screenshots:
+        updated = add_flashpoint_screenshots(db, flashpoint_screenshots)
+        print(f"{updated:,} Flashpoint still previews matched by archive ID")
+
     db.execute("VACUUM")
     if db.execute("PRAGMA quick_check").fetchone() != ("ok",):
         raise ValueError("Snapshot failed SQLite integrity check")
@@ -106,6 +129,8 @@ def main():
     parser.add_argument("--overrides", type=Path, help="JSON output from the D1 override query")
     parser.add_argument("--kym-covers", type=Path, nargs=2, metavar=("CSV", "SITEMAP"),
                         help="Add covers using a public Know Your Meme CSV and current sitemap")
+    parser.add_argument("--flashpoint-screenshots", type=Path, metavar="SQLITE",
+                        help="Fill missing still previews for flashing-labeled Flashpoint finds")
     args = parser.parse_args()
 
     overrides = []
@@ -117,8 +142,8 @@ def main():
 
     args.output.touch(mode=0o600, exist_ok=False)
     try:
-        with closing(sqlite3.connect(args.output)) as db:
-            total = build(db, args.batches, overrides, args.kym_covers)
+        with closing(sqlite3.connect(args.output, uri=True)) as db:
+            total = build(db, args.batches, overrides, args.kym_covers, args.flashpoint_screenshots)
     except BaseException:
         args.output.unlink()
         raise

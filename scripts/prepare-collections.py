@@ -11,6 +11,7 @@ import sqlite3
 import tarfile
 import zipfile
 from collections import Counter
+from functools import partial
 from html import unescape
 from itertools import batched
 from pathlib import Path
@@ -182,18 +183,27 @@ def curlie(root):
                             "Listed by Curlie in its Humor directory (CC BY 3.0).", context=description)
 
 
-def flashpoint(root):
+def flashpoint(root, *, legacy_additions=False):
     path = (root / "flashpoint-source.sqlite").resolve()
+    scope = """dateAdded >= '2022-07-01' AND dateAdded < '2022-11-01'
+        AND substr(releaseDate, 1, 4) NOT BETWEEN '1900' AND '2021'
+        AND platformName IN ('Flash', 'Shockwave') AND broken = 0 AND extreme = 0""" if legacy_additions else (
+        "dateAdded < '2022-07-01' OR substr(releaseDate, 1, 4) BETWEEN '1900' AND '2021'"
+    )
     with sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True) as source:
-        games = source.execute("""SELECT id, title, alternateTitles, releaseDate, library, tagsStr,
-                platformsStr, logoPath FROM game
-            WHERE library IN ('arcade', 'theatre')
-              AND (dateAdded < '2022-07-01' OR substr(releaseDate, 1, 4) BETWEEN '1900' AND '2021')
-            ORDER BY id""")
-        for key, raw_title, aliases, date, library, tags, platforms, logo in games:
+        games = source.execute(f"""SELECT id, title, alternateTitles, releaseDate, library, tagsStr,
+                platformsStr, logoPath, screenshotPath, source, originalDescription FROM game
+            WHERE library IN ('arcade', 'theatre') AND ({scope}) ORDER BY id""")
+        for key, raw_title, aliases, date, library, tags, platforms, logo, screenshot, origin, description in games:
             title = clean(raw_title)
+            context = f"{aliases} {tags} {description}" if legacy_additions else tags
             if not title or GENERATED.search(f"{title} {aliases} {tags}"):
                 continue
+            if legacy_additions:
+                archive_tags = {tag.strip().casefold() for tag in tags.split(";")}
+                if (not origin.strip() or "adult" in archive_tags or GENERATED.search(description)
+                        or any(pattern.search(f"{title} {context}") for pattern in WARNING_WORDS.values())):
+                    continue
             kind = "flash" if "Flash" in (platforms or "").split("; ") else "project"
             url = FLASHPOINT + key
             year = int(date[:4]) if re.match(r"(?:19\d{2}|20[012]\d)(?:-|$)", date) else None
@@ -201,9 +211,12 @@ def flashpoint(root):
                 "An animation cataloged by Flashpoint Archive."
             )
             preview = None
-            if logo and logo == f"Logos/{key[:2]}/{key[2:4]}/{key}.png":
+            path_suffix = f"{key[:2]}/{key[2:4]}/{key}.png"
+            if legacy_additions and screenshot == f"Screenshots/{path_suffix}":
+                preview = FLASHPOINT_IMAGES + screenshot + "?type=jpg"
+            elif logo == f"Logos/{path_suffix}":
                 preview = FLASHPOINT_IMAGES + logo + "?type=jpg"
-            yield entry("flashpoint", key, title, url, kind, url, detail, context=tags,
+            yield entry("flashpoint", key, title, url, kind, url, detail, context=context,
                         tags=clean(aliases), year=year, preview=preview)
 
 
@@ -224,6 +237,7 @@ def main():
         "initial": (old_sites, giphy, know_your_meme, meme_generator),
         "directories": (monkeon, curlie),
         "flashpoint": (flashpoint,),
+        "flashpoint-legacy": (partial(flashpoint, legacy_additions=True),),
     }
     parser.add_argument("--source", choices=choices, default="initial")
     args = parser.parse_args()
