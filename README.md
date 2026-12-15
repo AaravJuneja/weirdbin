@@ -91,7 +91,7 @@ Imports store titles, links, and source references. Meme Generator variants get 
 Apply migrations first, then load the numbered files in order. Wrangler still handles bulk SQL files, using [`wrangler.d1.jsonc`](wrangler.d1.jsonc) for the database binding. For the first local batch:
 
 ```sh
-bun x wrangler d1 execute weirdbin --config wrangler.d1.jsonc --local --persist-to .cloudflare/state --file OUTPUT/01.sql
+bun x wrangler d1 execute weirdbin --config wrangler.d1.jsonc --local --persist-to .wrangler/state --file OUTPUT/01.sql
 ```
 
 For production, use `--remote --env production` instead of the local persistence flags. Keep the production database ID in `wrangler.d1.jsonc` aligned with `cloudflare.config.ts`. Replaying a batch leaves existing and rejected listings in place. When scheduled, D1 imports are capped at 95% of the account's daily read and write limits, counting usage from other projects. For manual imports, check shared headroom and the row counts Wrangler reports before loading each subsequent batch.
