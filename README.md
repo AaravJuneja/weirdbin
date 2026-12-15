@@ -55,7 +55,7 @@ bun run test
 bun run build
 ```
 
-Tests use isolated D1 databases with their own fixtures. `build` runs a Wrangler dry run.
+Tests use isolated D1 databases with their own fixtures. `bun run build` writes a local build; `bun run deploy --dry-run` checks the production configuration without uploading it.
 
 ## Deploy
 

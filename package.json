@@ -5,12 +5,13 @@
   "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "cf dev",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply weirdbin --local",
+    "db:migrate": "cf d1 migrations apply 00000000-0000-0000-0000-000000000000 --local",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "wrangler deploy --dry-run"
+    "build": "cf build",
+    "deploy": "cf deploy --mode production"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.11.3",
     "@cloudflare/workers-types": "^5.20261210.1",
+    "cf": "1.1.0",
     "drizzle-kit": "^0.31.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
