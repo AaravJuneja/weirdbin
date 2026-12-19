@@ -42,6 +42,8 @@ curl -fsS 'https://weirdbin.squeakyfiddlepro.me/api/search?q=penguin'
 
 Needs [Bun](https://bun.sh) (version pinned in [`package.json`](package.json)) and [Node.js 26](https://nodejs.org/).
 
+The Worker uses Hono 5.0.4, `cf` 1.3.0, and Wrangler 4.176.2. Tests use the Cloudflare Vitest plugin 1.13.2 from `bun.lock`.
+
 ```sh
 bun install --frozen-lockfile
 bun run db:migrate
